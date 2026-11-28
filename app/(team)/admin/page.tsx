@@ -37,10 +37,10 @@ function getFirstName(fullName?: string | null) {
   const trimmed = fullName?.trim();
 
   if (!trimmed) {
-    return "there";
+    return null;
   }
 
-  return trimmed.split(/\s+/)[0] ?? "there";
+  return trimmed.split(/\s+/)[0] ?? null;
 }
 
 function QuickActionCard({ action }: { action: (typeof quickActions)[number] }) {
@@ -72,7 +72,8 @@ export default async function AdminPage() {
   ]);
   const metrics = metricsResult.data;
   const inbox = buildTeamInbox(projectsResult.data);
-  const welcomeText = `Welcome back, ${getFirstName(profile?.full_name)}`;
+  const firstName = getFirstName(profile?.full_name);
+  const welcomeText = firstName ? `Welcome back, ${firstName}` : "Welcome back";
   const setupMessage = metricsResult.setupRequired
     ? metricsResult.error
     : projectsResult.setupRequired
