@@ -1,3 +1,4 @@
+import { ChevronRight } from "lucide-react";
 import { DraftProjectForm } from "@/components/project/draft-project-form";
 import { ProjectsList } from "@/components/project/projects-list";
 import { AppWorkspace, WorkspaceHeader } from "@/components/layout/app-workspace";
@@ -19,6 +20,8 @@ export default async function ProjectsPage({ searchParams }: ProjectsPageProps) 
     getCurrentOrganizationPlanUsage()
   ]);
 
+  const openProjectCount = projectsResult.data.filter((project) => project.status !== "archived").length;
+
   return (
     <AppWorkspace width="wide">
       <WorkspaceHeader
@@ -38,7 +41,21 @@ export default async function ProjectsPage({ searchParams }: ProjectsPageProps) 
         ) : (
           <DraftProjectForm templates={templatesResult.data} planUsage={planUsageResult.data ?? undefined} />
         )}
-        <ProjectsList projects={projectsResult.data} mode="admin" />
+        <details className="group rounded-2xl border border-neutral-200 bg-white">
+          <summary className="flex cursor-pointer list-none items-center justify-between gap-3 rounded-2xl px-4 py-3 transition-colors hover:bg-neutral-50 [&::-webkit-details-marker]:hidden">
+            <span className="flex items-center gap-2 text-sm font-semibold text-neutral-900">
+              <ChevronRight className="size-4 text-neutral-400 transition-transform group-open:rotate-90" aria-hidden="true" />
+              <span className="group-open:hidden">Show current projects</span>
+              <span className="hidden group-open:inline">Hide current projects</span>
+            </span>
+            <span className="text-xs tabular-nums text-neutral-500">
+              {openProjectCount} open · {projectsResult.data.length} total
+            </span>
+          </summary>
+          <div className="border-t border-neutral-100 p-4">
+            <ProjectsList projects={projectsResult.data} mode="admin" />
+          </div>
+        </details>
       </div>
     </AppWorkspace>
   );

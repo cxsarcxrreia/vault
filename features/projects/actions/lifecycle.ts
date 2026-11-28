@@ -76,12 +76,14 @@ function getResponsibilityRowsFromFormData(formData: FormData) {
   const titles = formData.getAll("responsibilityTitle").map(String);
   const owners = formData.getAll("responsibilityOwner").map(String);
   const notes = formData.getAll("responsibilityNotes").map(String);
+  const assignees = formData.getAll("responsibilityAssignee").map(String);
 
   return titles
     .map((title, index) => ({
       title: title.trim(),
       owner: owners[index],
       notes: notes[index]?.trim() || null,
+      assignee_name: assignees[index]?.trim().slice(0, 120) || null,
       position: index + 1
     }))
     .filter((row) => row.title)
@@ -172,6 +174,7 @@ export async function createDraftProject(formData: FormData): Promise<ActionResu
           title: row.title,
           owner: row.owner,
           notes: row.notes,
+          assignee_name: row.assignee_name,
           position: row.position
         }))
       );

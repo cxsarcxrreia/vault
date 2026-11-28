@@ -18,6 +18,14 @@ type DraftResponsibilityRow = {
   title: string;
   owner: string;
   notes: string;
+  assignee?: string;
+};
+
+const ownerDot: Record<string, string> = {
+  agency: "bg-sky-500",
+  client: "bg-amber-500",
+  shared: "bg-emerald-500",
+  external: "bg-violet-500"
 };
 
 type StoredDraftProjectState = {
@@ -177,7 +185,7 @@ export function DraftProjectForm({
 
   const addResponsibilityRow = () => {
     setRowsCustomized(true);
-    setResponsibilityRows((current) => [...current, { title: "", owner: "agency", notes: "" }]);
+    setResponsibilityRows((current) => [...current, { title: "", owner: "agency", notes: "", assignee: "" }]);
   };
 
   if (planUsage?.isLimitReached) {
@@ -332,49 +340,45 @@ export function DraftProjectForm({
                 className="w-full rounded-md border bg-background px-3 py-2 text-sm"
               />
             </label>
-            <div className="space-y-4 rounded-lg border bg-muted/30 p-4 md:col-span-2">
-              <label className="flex items-start gap-3">
+            <div className="rounded-xl border border-neutral-200 md:col-span-2">
+              <label className="flex cursor-pointer items-center justify-between gap-3 px-4 py-3">
+                <span>
+                  <span className="block text-sm font-medium text-neutral-900">Add who does what now</span>
+                  <span className="block text-xs text-neutral-500">
+                    {includeResponsibilities
+                      ? "Starter rows from the template. Edit, remove or add; the rest can be done later."
+                      : "Optional. You can set this up later on the project page."}
+                  </span>
+                </span>
                 <input
                   name="includeResponsibilities"
                   value="1"
                   type="checkbox"
                   checked={includeResponsibilities}
                   onChange={(event) => setIncludeResponsibilities(event.target.checked)}
-                  className="mt-1 size-4 rounded border"
+                  className="size-4 shrink-0 rounded border"
                 />
-                <span>
-                  <span className="block text-sm font-medium">Add starter responsibility matrix now</span>
-                  <span className="mt-1 block text-sm text-muted-foreground">
-                    Use this if responsibilities are already clear after onboarding. Otherwise leave it unchecked and complete it later.
-                  </span>
-                </span>
               </label>
-              <details className="group rounded-md border bg-background">
-                <summary className="cursor-pointer list-none px-3 py-2 text-sm font-medium [&::-webkit-details-marker]:hidden">
-                  Customize starter rows
-                </summary>
-                <div className="space-y-3 border-t p-3">
+              {includeResponsibilities ? (
+                <div className="space-y-1.5 border-t border-neutral-100 p-3">
                   {responsibilityRows.map((row, index) => (
-                    <div
-                      key={`${row.title}-${index}`}
-                      className="grid gap-3 rounded-md border p-3 md:grid-cols-[1.4fr_0.8fr_1.6fr_auto] md:items-end"
-                    >
-                      <label className="space-y-2">
-                        <span className="text-xs font-medium text-muted-foreground">Responsibility</span>
-                        <input
-                          name="responsibilityTitle"
-                          value={row.title}
-                          onChange={(event) => handleResponsibilityChange(index, "title", event.target.value)}
-                          className="h-10 w-full rounded-md border bg-background px-3 text-sm"
-                        />
-                      </label>
-                      <label className="space-y-2">
-                        <span className="text-xs font-medium text-muted-foreground">Owner</span>
+                    <div key={index} className="flex flex-wrap items-center gap-1.5 sm:flex-nowrap">
+                      <input
+                        name="responsibilityTitle"
+                        value={row.title}
+                        onChange={(event) => handleResponsibilityChange(index, "title", event.target.value)}
+                        placeholder="Responsibility"
+                        aria-label="Responsibility"
+                        className="h-8 min-w-0 flex-1 rounded-lg border border-neutral-200 bg-white px-2.5 text-[13px] outline-none focus:border-neutral-400"
+                      />
+                      <span className="relative flex shrink-0 items-center">
+                        <span className={`pointer-events-none absolute left-2.5 size-1.5 rounded-full ${ownerDot[row.owner] ?? "bg-neutral-400"}`} aria-hidden="true" />
                         <select
                           name="responsibilityOwner"
                           value={row.owner}
                           onChange={(event) => handleResponsibilityChange(index, "owner", event.target.value)}
-                          className="h-10 w-full rounded-md border bg-background px-3 text-sm"
+                          aria-label="Owner"
+                          className="h-8 rounded-lg border border-neutral-200 bg-white pl-6 pr-2 text-[13px]"
                         >
                           {RESPONSIBILITY_OWNERS.map((owner) => (
                             <option key={owner.value} value={owner.value}>
@@ -382,36 +386,36 @@ export function DraftProjectForm({
                             </option>
                           ))}
                         </select>
-                      </label>
-                      <label className="space-y-2">
-                        <span className="text-xs font-medium text-muted-foreground">Notes</span>
-                        <input
-                          name="responsibilityNotes"
-                          value={row.notes}
-                          onChange={(event) => handleResponsibilityChange(index, "notes", event.target.value)}
-                          className="h-10 w-full rounded-md border bg-background px-3 text-sm"
-                        />
-                      </label>
+                      </span>
+                      <input
+                        name="responsibilityAssignee"
+                        value={row.assignee ?? ""}
+                        onChange={(event) => handleResponsibilityChange(index, "assignee", event.target.value)}
+                        placeholder="Who (optional)"
+                        aria-label="Specific person (optional)"
+                        className="h-8 w-full min-w-0 rounded-lg border border-neutral-200 bg-white px-2.5 text-[13px] outline-none focus:border-neutral-400 sm:w-36"
+                      />
+                      <input type="hidden" name="responsibilityNotes" value={row.notes} />
                       <button
                         type="button"
                         onClick={() => removeResponsibilityRow(index)}
                         aria-label={`Remove ${row.title || "row"}`}
-                        className="flex size-10 items-center justify-center rounded-md text-neutral-400 transition-colors hover:bg-neutral-100 hover:text-neutral-700"
+                        className="flex size-8 shrink-0 items-center justify-center rounded-lg text-neutral-300 transition-colors hover:bg-neutral-100 hover:text-neutral-700"
                       >
-                        <X className="size-4" aria-hidden="true" />
+                        <X className="size-3.5" aria-hidden="true" />
                       </button>
                     </div>
                   ))}
                   <button
                     type="button"
                     onClick={addResponsibilityRow}
-                    className="flex items-center gap-1.5 rounded-md px-2 py-1.5 text-xs font-medium text-neutral-500 transition-colors hover:bg-neutral-100 hover:text-neutral-900"
+                    className="flex items-center gap-1.5 rounded-md px-2 py-1 text-xs font-medium text-neutral-500 transition-colors hover:bg-neutral-100 hover:text-neutral-900"
                   >
                     <Plus className="size-3.5" aria-hidden="true" />
                     Add row
                   </button>
                 </div>
-              </details>
+              ) : null}
             </div>
             <div className="md:col-span-2">
               <SubmitButton pendingLabel="Creating draft…">
