@@ -87,11 +87,69 @@ export type Database = {
           },
         ]
       }
+      agency_registrations: {
+        Row: {
+          accepted_at: string | null
+          accepted_by: string | null
+          agency_name: string
+          created_at: string
+          id: string
+          organization_id: string | null
+          owner_email: string
+          owner_email_normalized: string | null
+          owner_name: string | null
+          status: string
+          updated_at: string
+        }
+        Insert: {
+          accepted_at?: string | null
+          accepted_by?: string | null
+          agency_name: string
+          created_at?: string
+          id?: string
+          organization_id?: string | null
+          owner_email: string
+          owner_email_normalized?: string | null
+          owner_name?: string | null
+          status?: string
+          updated_at?: string
+        }
+        Update: {
+          accepted_at?: string | null
+          accepted_by?: string | null
+          agency_name?: string
+          created_at?: string
+          id?: string
+          organization_id?: string | null
+          owner_email?: string
+          owner_email_normalized?: string | null
+          owner_name?: string | null
+          status?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "agency_registrations_accepted_by_fkey"
+            columns: ["accepted_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "agency_registrations_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       client_users: {
         Row: {
           client_id: string
           created_at: string
           id: string
+          organization_id: string
           profile_id: string
           role: Database["public"]["Enums"]["client_role"]
         }
@@ -99,6 +157,7 @@ export type Database = {
           client_id: string
           created_at?: string
           id?: string
+          organization_id: string
           profile_id: string
           role?: Database["public"]["Enums"]["client_role"]
         }
@@ -106,6 +165,7 @@ export type Database = {
           client_id?: string
           created_at?: string
           id?: string
+          organization_id?: string
           profile_id?: string
           role?: Database["public"]["Enums"]["client_role"]
         }
@@ -115,6 +175,13 @@ export type Database = {
             columns: ["client_id"]
             isOneToOne: false
             referencedRelation: "clients"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "client_users_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
             referencedColumns: ["id"]
           },
           {
@@ -175,6 +242,7 @@ export type Database = {
           deliverable_id: string
           id: string
           notes: string | null
+          organization_id: string
         }
         Insert: {
           approval_source: Database["public"]["Enums"]["approval_source"]
@@ -183,6 +251,7 @@ export type Database = {
           deliverable_id: string
           id?: string
           notes?: string | null
+          organization_id: string
         }
         Update: {
           approval_source?: Database["public"]["Enums"]["approval_source"]
@@ -191,6 +260,7 @@ export type Database = {
           deliverable_id?: string
           id?: string
           notes?: string | null
+          organization_id?: string
         }
         Relationships: [
           {
@@ -207,6 +277,13 @@ export type Database = {
             referencedRelation: "deliverables"
             referencedColumns: ["id"]
           },
+          {
+            foreignKeyName: "deliverable_approvals_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
         ]
       }
       deliverable_comments: {
@@ -217,6 +294,7 @@ export type Database = {
           created_at: string
           deliverable_id: string
           id: string
+          organization_id: string
           profile_id: string | null
           visibility: string
         }
@@ -227,6 +305,7 @@ export type Database = {
           created_at?: string
           deliverable_id: string
           id?: string
+          organization_id: string
           profile_id?: string | null
           visibility?: string
         }
@@ -237,6 +316,7 @@ export type Database = {
           created_at?: string
           deliverable_id?: string
           id?: string
+          organization_id?: string
           profile_id?: string | null
           visibility?: string
         }
@@ -246,6 +326,13 @@ export type Database = {
             columns: ["deliverable_id"]
             isOneToOne: false
             referencedRelation: "deliverables"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "deliverable_comments_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
             referencedColumns: ["id"]
           },
           {
@@ -269,6 +356,7 @@ export type Database = {
           external_url: string | null
           id: string
           internal_notes: string | null
+          organization_id: string
           project_id: string
           revision_limit: number
           revisions_remaining: number
@@ -289,6 +377,7 @@ export type Database = {
           external_url?: string | null
           id?: string
           internal_notes?: string | null
+          organization_id: string
           project_id: string
           revision_limit?: number
           revisions_remaining?: number
@@ -309,6 +398,7 @@ export type Database = {
           external_url?: string | null
           id?: string
           internal_notes?: string | null
+          organization_id?: string
           project_id?: string
           revision_limit?: number
           revisions_remaining?: number
@@ -322,6 +412,13 @@ export type Database = {
             columns: ["approved_by"]
             isOneToOne: false
             referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "deliverables_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
             referencedColumns: ["id"]
           },
           {
@@ -339,6 +436,7 @@ export type Database = {
           document_type: string
           external_url: string
           id: string
+          organization_id: string
           phase_key: string
           project_id: string
           title: string
@@ -350,6 +448,7 @@ export type Database = {
           document_type: string
           external_url: string
           id?: string
+          organization_id: string
           phase_key?: string
           project_id: string
           title: string
@@ -361,6 +460,7 @@ export type Database = {
           document_type?: string
           external_url?: string
           id?: string
+          organization_id?: string
           phase_key?: string
           project_id?: string
           title?: string
@@ -368,6 +468,13 @@ export type Database = {
           visible_to_client?: boolean
         }
         Relationships: [
+          {
+            foreignKeyName: "documents_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "documents_project_id_fkey"
             columns: ["project_id"]
@@ -441,6 +548,51 @@ export type Database = {
             columns: ["project_id"]
             isOneToOne: false
             referencedRelation: "projects"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      organization_members: {
+        Row: {
+          created_at: string
+          id: string
+          organization_id: string
+          profile_id: string
+          role: Database["public"]["Enums"]["team_role"]
+          status: string
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          organization_id: string
+          profile_id: string
+          role?: Database["public"]["Enums"]["team_role"]
+          status?: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          organization_id?: string
+          profile_id?: string
+          role?: Database["public"]["Enums"]["team_role"]
+          status?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "organization_members_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "organization_members_profile_id_fkey"
+            columns: ["profile_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
             referencedColumns: ["id"]
           },
         ]
@@ -523,6 +675,7 @@ export type Database = {
           due_on: string | null
           id: string
           name: string
+          organization_id: string
           phase_key: string
           position: number
           project_id: string
@@ -536,6 +689,7 @@ export type Database = {
           due_on?: string | null
           id?: string
           name: string
+          organization_id: string
           phase_key: string
           position: number
           project_id: string
@@ -549,6 +703,7 @@ export type Database = {
           due_on?: string | null
           id?: string
           name?: string
+          organization_id?: string
           phase_key?: string
           position?: number
           project_id?: string
@@ -557,6 +712,13 @@ export type Database = {
           updated_at?: string
         }
         Relationships: [
+          {
+            foreignKeyName: "project_phases_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "project_phases_project_id_fkey"
             columns: ["project_id"]
@@ -726,6 +888,7 @@ export type Database = {
           created_at: string
           id: string
           notes: string | null
+          organization_id: string
           owner: Database["public"]["Enums"]["responsibility_owner"]
           position: number
           project_id: string
@@ -737,6 +900,7 @@ export type Database = {
           created_at?: string
           id?: string
           notes?: string | null
+          organization_id: string
           owner: Database["public"]["Enums"]["responsibility_owner"]
           position?: number
           project_id: string
@@ -748,6 +912,7 @@ export type Database = {
           created_at?: string
           id?: string
           notes?: string | null
+          organization_id?: string
           owner?: Database["public"]["Enums"]["responsibility_owner"]
           position?: number
           project_id?: string
@@ -755,6 +920,13 @@ export type Database = {
           updated_at?: string
         }
         Relationships: [
+          {
+            foreignKeyName: "responsibility_items_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "responsibility_items_project_id_fkey"
             columns: ["project_id"]
@@ -786,11 +958,27 @@ export type Database = {
         Args: { target_project_id: string }
         Returns: boolean
       }
+      is_organization_admin: {
+        Args: { target_organization_id: string }
+        Returns: boolean
+      }
+      is_organization_member: {
+        Args: { target_organization_id: string }
+        Returns: boolean
+      }
       is_team_member: {
         Args: { target_organization_id: string }
         Returns: boolean
       }
       is_team_project: { Args: { target_project_id: string }; Returns: boolean }
+      project_status_from_legacy: {
+        Args: {
+          current_status: Database["public"]["Enums"]["project_status"]
+          legacy_activation: Database["public"]["Enums"]["activation_state"]
+          legacy_deal: Database["public"]["Enums"]["deal_status"]
+        }
+        Returns: Database["public"]["Enums"]["project_status"]
+      }
       request_deliverable_revision: {
         Args: { comment_body: string; target_deliverable_id: string }
         Returns: string
@@ -862,12 +1050,12 @@ export type Tables<
   DefaultSchemaTableNameOrOptions extends
     | keyof (DefaultSchema["Tables"] & DefaultSchema["Views"])
     | { schema: keyof DatabaseWithoutInternals },
-  TableName extends DefaultSchemaTableNameOrOptions extends {
+  TableName extends (DefaultSchemaTableNameOrOptions extends {
     schema: keyof DatabaseWithoutInternals
   }
     ? keyof (DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"] &
         DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Views"])
-    : never = never,
+    : never) = never,
 > = DefaultSchemaTableNameOrOptions extends {
   schema: keyof DatabaseWithoutInternals
 }
@@ -891,11 +1079,11 @@ export type TablesInsert<
   DefaultSchemaTableNameOrOptions extends
     | keyof DefaultSchema["Tables"]
     | { schema: keyof DatabaseWithoutInternals },
-  TableName extends DefaultSchemaTableNameOrOptions extends {
+  TableName extends (DefaultSchemaTableNameOrOptions extends {
     schema: keyof DatabaseWithoutInternals
   }
     ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"]
-    : never = never,
+    : never) = never,
 > = DefaultSchemaTableNameOrOptions extends {
   schema: keyof DatabaseWithoutInternals
 }
@@ -916,11 +1104,11 @@ export type TablesUpdate<
   DefaultSchemaTableNameOrOptions extends
     | keyof DefaultSchema["Tables"]
     | { schema: keyof DatabaseWithoutInternals },
-  TableName extends DefaultSchemaTableNameOrOptions extends {
+  TableName extends (DefaultSchemaTableNameOrOptions extends {
     schema: keyof DatabaseWithoutInternals
   }
     ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"]
-    : never = never,
+    : never) = never,
 > = DefaultSchemaTableNameOrOptions extends {
   schema: keyof DatabaseWithoutInternals
 }
@@ -941,11 +1129,11 @@ export type Enums<
   DefaultSchemaEnumNameOrOptions extends
     | keyof DefaultSchema["Enums"]
     | { schema: keyof DatabaseWithoutInternals },
-  EnumName extends DefaultSchemaEnumNameOrOptions extends {
+  EnumName extends (DefaultSchemaEnumNameOrOptions extends {
     schema: keyof DatabaseWithoutInternals
   }
     ? keyof DatabaseWithoutInternals[DefaultSchemaEnumNameOrOptions["schema"]]["Enums"]
-    : never = never,
+    : never) = never,
 > = DefaultSchemaEnumNameOrOptions extends {
   schema: keyof DatabaseWithoutInternals
 }
@@ -958,11 +1146,11 @@ export type CompositeTypes<
   PublicCompositeTypeNameOrOptions extends
     | keyof DefaultSchema["CompositeTypes"]
     | { schema: keyof DatabaseWithoutInternals },
-  CompositeTypeName extends PublicCompositeTypeNameOrOptions extends {
+  CompositeTypeName extends (PublicCompositeTypeNameOrOptions extends {
     schema: keyof DatabaseWithoutInternals
   }
     ? keyof DatabaseWithoutInternals[PublicCompositeTypeNameOrOptions["schema"]]["CompositeTypes"]
-    : never = never,
+    : never) = never,
 > = PublicCompositeTypeNameOrOptions extends {
   schema: keyof DatabaseWithoutInternals
 }
