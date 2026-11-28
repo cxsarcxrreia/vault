@@ -12,7 +12,7 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect, useMemo, useState, type MouseEvent } from "react";
+import { useMemo, useState, type MouseEvent } from "react";
 import { signOut } from "@/features/auth/actions";
 import { cn } from "@/lib/utils/cn";
 
@@ -20,10 +20,6 @@ const shellFont = {
   fontFamily: "Inter, ui-sans-serif, system-ui, sans-serif",
   letterSpacing: "0"
 };
-
-export const RECENT_ADMIN_PROJECTS_STORAGE_KEY = "vault:recent-admin-projects";
-export const RECENT_CLIENT_PROJECTS_STORAGE_KEY = "vault:recent-client-projects";
-export const RECENT_PROJECTS_UPDATED_EVENT = "vault:recent-projects-updated";
 
 type NavItem = {
   href: string;
@@ -34,7 +30,6 @@ type RecentProject = {
   id: string;
   name: string;
   state: string;
-  openedAt: number;
 };
 
 function isNavItemActive(pathname: string, href: string) {
@@ -81,23 +76,13 @@ function getProjectStateTone(state: string) {
   return "border-border bg-muted text-muted-foreground";
 }
 
-function scopedStorageKey(storageKey: string, scopeKey?: string) {
-  return scopeKey ? `${storageKey}:${scopeKey}` : storageKey;
-}
-
-function getProjectNavConfig(href: string, scopeKey?: string) {
+function getProjectHrefPrefix(href: string) {
   if (href === "/admin/projects") {
-    return {
-      hrefPrefix: "/admin/projects",
-      storageKey: scopedStorageKey(RECENT_ADMIN_PROJECTS_STORAGE_KEY, scopeKey)
-    };
+    return "/admin/projects";
   }
 
   if (href === "/portal") {
-    return {
-      hrefPrefix: "/portal/project",
-      storageKey: scopedStorageKey(RECENT_CLIENT_PROJECTS_STORAGE_KEY, scopeKey)
-    };
+    return "/portal/project";
   }
 
   return null;
@@ -108,49 +93,20 @@ function getCurrentProjectId(pathname: string, hrefPrefix: string) {
   return match?.[1] ?? null;
 }
 
-function readRecentProjects(storageKey: string) {
-  if (typeof window === "undefined") {
-    return [];
-  }
-
-  try {
-    const parsed = JSON.parse(window.localStorage.getItem(storageKey) ?? "[]");
-    return Array.isArray(parsed) ? (parsed as RecentProject[]) : [];
-  } catch {
-    return [];
-  }
-}
-
 function RecentProjectsNav({
   hrefPrefix,
   isPinned,
   pathname,
-  storageKey,
+  recentProjects,
   onNavigate
 }: {
   hrefPrefix: string;
   isPinned: boolean;
   pathname: string;
-  storageKey: string;
+  recentProjects: RecentProject[];
   onNavigate?: () => void;
 }) {
-  const [recentProjects, setRecentProjects] = useState<RecentProject[]>([]);
   const currentProjectId = useMemo(() => getCurrentProjectId(pathname, hrefPrefix), [hrefPrefix, pathname]);
-
-  useEffect(() => {
-    const syncRecentProjects = () => {
-      setRecentProjects(readRecentProjects(storageKey).slice(0, 4));
-    };
-
-    syncRecentProjects();
-    window.addEventListener("storage", syncRecentProjects);
-    window.addEventListener(RECENT_PROJECTS_UPDATED_EVENT, syncRecentProjects);
-
-    return () => {
-      window.removeEventListener("storage", syncRecentProjects);
-      window.removeEventListener(RECENT_PROJECTS_UPDATED_EVENT, syncRecentProjects);
-    };
-  }, [storageKey]);
 
   if (!recentProjects.length) {
     return null;
@@ -205,7 +161,7 @@ function NavLink({
   isMobile = false,
   isMobileProjectsExpanded = false,
   onMobileProjectsExpand,
-  recentProjectsScopeKey
+  recentProjects = []
 }: {
   item: NavItem;
   pathname: string;
@@ -213,11 +169,11 @@ function NavLink({
   isMobile?: boolean;
   isMobileProjectsExpanded?: boolean;
   onMobileProjectsExpand?: () => void;
-  recentProjectsScopeKey?: string;
+  recentProjects?: RecentProject[];
 }) {
   const isActive = isNavItemActive(pathname, item.href);
-  const projectNavConfig = getProjectNavConfig(item.href, recentProjectsScopeKey);
-  const isProjectsItem = Boolean(projectNavConfig);
+  const projectHrefPrefix = getProjectHrefPrefix(item.href);
+  const isProjectsItem = Boolean(projectHrefPrefix && recentProjects.length);
 
   const handleClick = (event: MouseEvent<HTMLAnchorElement>) => {
     if (isMobile && isProjectsItem && !isMobileProjectsExpanded && !isActive) {
@@ -244,12 +200,12 @@ function NavLink({
         <NavIcon item={item} />
         <span>{item.label}</span>
       </Link>
-      {projectNavConfig ? (
+      {projectHrefPrefix ? (
         <RecentProjectsNav
-          hrefPrefix={projectNavConfig.hrefPrefix}
+          hrefPrefix={projectHrefPrefix}
           isPinned={isActive || (isMobile && isMobileProjectsExpanded)}
           pathname={pathname}
-          storageKey={projectNavConfig.storageKey}
+          recentProjects={recentProjects}
           onNavigate={onNavigate}
         />
       ) : null}
@@ -262,13 +218,14 @@ export function AppShell({
   navItems,
   children,
   brandLabel = "VAULT(TM)",
-  recentProjectsScopeKey
+  recentProjects = []
 }: {
   area: string;
   navItems: NavItem[];
   children: React.ReactNode;
   brandLabel?: string;
-  recentProjectsScopeKey?: string;
+  /** Latest projects by activity, loaded on the server so they follow the user across devices. */
+  recentProjects?: RecentProject[];
 }) {
   const pathname = usePathname();
   const [isMobileNavOpen, setIsMobileNavOpen] = useState(false);
@@ -280,7 +237,7 @@ export function AppShell({
 
   return (
     <div className="min-h-screen bg-background" style={shellFont}>
-      <aside className="fixed inset-y-0 left-0 hidden w-64 border-r border-neutral-200 bg-neutral-50 px-4 py-5 md:block">
+      <aside className="fixed inset-y-0 left-0 hidden w-60 border-r border-neutral-200 bg-neutral-50 px-4 py-5 lg:block">
         <Link href="/" className="block text-sm font-semibold text-neutral-900">
           {brandLabel}
         </Link>
@@ -292,7 +249,7 @@ export function AppShell({
               item={item}
               pathname={pathname}
               onNavigate={closeMobileNav}
-              recentProjectsScopeKey={recentProjectsScopeKey}
+              recentProjects={recentProjects}
             />
           ))}
         </nav>
@@ -303,8 +260,8 @@ export function AppShell({
           </button>
         </form>
       </aside>
-      <div className="md:pl-64">
-        <header className="flex min-h-14 items-center justify-between border-b border-neutral-200 bg-neutral-50 px-5 md:hidden">
+      <div className="lg:pl-60">
+        <header className="sticky top-0 z-40 flex min-h-14 items-center justify-between border-b border-neutral-200 bg-neutral-50/95 px-5 backdrop-blur lg:hidden">
           <div className="flex items-center gap-3">
             <button
               type="button"
@@ -329,12 +286,12 @@ export function AppShell({
             <button
               type="button"
               aria-label="Close navigation overlay"
-              className="fixed inset-0 z-40 bg-background/60 backdrop-blur-sm md:hidden"
+              className="fixed inset-0 z-40 bg-background/60 backdrop-blur-sm lg:hidden"
               onClick={closeMobileNav}
             />
             <div
               id="mobile-app-nav"
-              className="fixed inset-x-4 top-16 z-50 rounded-xl border bg-neutral-50 p-4 shadow-lg md:hidden"
+              className="fixed inset-x-4 top-16 z-50 rounded-xl border bg-neutral-50 p-4 shadow-lg lg:hidden"
             >
               <div className="space-y-1">
                 {navItems.map((item) => (
@@ -346,7 +303,7 @@ export function AppShell({
                     isMobile
                     isMobileProjectsExpanded={isMobileProjectsExpanded}
                     onMobileProjectsExpand={() => setIsMobileProjectsExpanded(true)}
-                    recentProjectsScopeKey={recentProjectsScopeKey}
+                    recentProjects={recentProjects}
                   />
                 ))}
               </div>

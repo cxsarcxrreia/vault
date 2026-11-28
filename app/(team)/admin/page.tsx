@@ -2,18 +2,14 @@ import Image from "next/image";
 import Link from "next/link";
 import { Reveal, TypingText } from "@/components/motion/reveal";
 import { AdminHomeRecentProjects } from "@/components/project/admin-home-recent-projects";
-import { FormMessage } from "@/components/shared/form-message";
+import { HomeInbox } from "@/components/project/home-inbox";
 import { SetupRequired } from "@/components/shared/setup-required";
 import {
   getAdminDashboardMetrics,
   getAdminProjects,
-  getCurrentOrganizationIdentity,
   getCurrentProfile
 } from "@/features/projects/queries";
-
-type AdminPageProps = {
-  searchParams?: Promise<Record<string, string | string[] | undefined>>;
-};
+import { buildTeamInbox } from "@/features/projects/activity";
 
 const workspaceFont = {
   fontFamily: "Inter, ui-sans-serif, system-ui, sans-serif",
@@ -31,20 +27,20 @@ const quickActions: Array<{
   imageSrc: string;
   imageAlt: string;
 }> = [
-  { label: "New Project", href: "/admin/projects", imageSrc: "/quick-actions/squarepen.png", imageAlt: "" },
-  { label: "New Pipeline", href: "/admin/templates", imageSrc: "/quick-actions/workflow.png", imageAlt: "" },
-  { label: "View Dashboard", href: "/admin", imageSrc: "/quick-actions/dotted-dashboard.png", imageAlt: "" },
-  { label: "View Clients", href: "/admin/clients", imageSrc: "/quick-actions/users-round.png", imageAlt: "" }
+  { label: "New project", href: "/admin/projects?new=1", imageSrc: "/quick-actions/squarepen.png", imageAlt: "" },
+  { label: "New template", href: "/admin/templates/new", imageSrc: "/quick-actions/workflow.png", imageAlt: "" },
+  { label: "All projects", href: "/admin/projects", imageSrc: "/quick-actions/dotted-dashboard.png", imageAlt: "" },
+  { label: "Clients", href: "/admin/clients", imageSrc: "/quick-actions/users-round.png", imageAlt: "" }
 ];
 
 function getFirstName(fullName?: string | null) {
   const trimmed = fullName?.trim();
 
   if (!trimmed) {
-    return "César";
+    return "there";
   }
 
-  return trimmed.split(/\s+/)[0] ?? "César";
+  return trimmed.split(/\s+/)[0] ?? "there";
 }
 
 function QuickActionCard({ action }: { action: (typeof quickActions)[number] }) {
@@ -68,42 +64,25 @@ function QuickActionCard({ action }: { action: (typeof quickActions)[number] }) 
 const quickActionDelayStart = 220;
 const quickActionDelayStep = 110;
 
-function StatRow({ value, label }: { value: number; label: string }) {
-  return (
-    <div className="flex items-center gap-3">
-      <span className="flex size-9 shrink-0 items-center justify-center rounded-[10px] bg-neutral-100 text-[13px] font-semibold text-neutral-900">
-        {value}
-      </span>
-      <span className="text-[13px] font-medium leading-4 text-neutral-700">{label}</span>
-    </div>
-  );
-}
-
-export default async function AdminPage({ searchParams }: AdminPageProps) {
-  const params = searchParams ? await searchParams : {};
-  const error = typeof params.error === "string" ? params.error : null;
-  const [metricsResult, projectsResult, profile, organization] = await Promise.all([
+export default async function AdminPage() {
+  const [metricsResult, projectsResult, profile] = await Promise.all([
     getAdminDashboardMetrics(),
     getAdminProjects(),
-    getCurrentProfile(),
-    getCurrentOrganizationIdentity()
+    getCurrentProfile()
   ]);
   const metrics = metricsResult.data;
+  const inbox = buildTeamInbox(projectsResult.data);
   const welcomeText = `Welcome back, ${getFirstName(profile?.full_name)}`;
   const setupMessage = metricsResult.setupRequired
     ? metricsResult.error
     : projectsResult.setupRequired
       ? projectsResult.error
       : null;
-  const recentProjectsScopeKey = organization?.id ? `org:${organization.id}` : undefined;
 
   return (
     <div className="min-h-screen bg-white px-5 pb-16 pt-16 md:px-10 md:pb-24 md:pt-32 xl:pt-40" style={workspaceFont}>
       <div className="mx-auto w-full max-w-[920px] space-y-10">
-        <div className="space-y-3">
-          {error ? <FormMessage type="error">{error}</FormMessage> : null}
-          {setupMessage ? <SetupRequired message={setupMessage} /> : null}
-        </div>
+        {setupMessage ? <SetupRequired message={setupMessage} /> : null}
 
         <header className="space-y-1.5">
           <Reveal delay={80} distance={8}>
@@ -128,19 +107,18 @@ export default async function AdminPage({ searchParams }: AdminPageProps) {
         </section>
 
         <div className="grid gap-10 pt-2 lg:grid-cols-[minmax(0,1.45fr)_minmax(260px,0.85fr)] lg:gap-12">
-          <Reveal delay={760}>
-            <AdminHomeRecentProjects projects={projectsResult.data} recentProjectsScopeKey={recentProjectsScopeKey} />
+          <Reveal delay={600}>
+            <HomeInbox needsYou={inbox.needsYou} waitingOnClient={inbox.waitingOnClient} />
           </Reveal>
 
-          <Reveal delay={880}>
-            <section className="space-y-4">
-              <h2 className="text-[15px] font-semibold leading-none text-neutral-900">Projects Overview</h2>
-              <div className="space-y-4 rounded-2xl border border-neutral-200 bg-white p-4">
-                <StatRow value={metrics.activeProjects} label="Active Projects" />
-                <StatRow value={metrics.revisionRequests} label="Deliverables need revision from you" />
-                <StatRow value={metrics.readyForClientReview} label="Deliverable waiting for client review" />
-              </div>
-            </section>
+          <Reveal delay={700}>
+            <div className="space-y-10">
+              <AdminHomeRecentProjects projects={projectsResult.data} />
+              <p className="text-[12px] text-neutral-400">
+                {metrics.activeProjects} active {metrics.activeProjects === 1 ? "project" : "projects"}
+                {metrics.readyToActivate ? ` · ${metrics.readyToActivate} ready to activate` : ""}
+              </p>
+            </div>
           </Reveal>
         </div>
       </div>

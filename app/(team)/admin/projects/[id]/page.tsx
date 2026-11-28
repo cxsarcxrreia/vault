@@ -8,14 +8,12 @@ import { ProjectActivationPanel } from "@/components/project/project-activation-
 import { ProjectHeader } from "@/components/project/project-header";
 import { ProjectManageMenu } from "@/components/project/project-manage-menu";
 import { ProjectSectionNav } from "@/components/project/project-section-nav";
-import { RecentAdminProjectTracker } from "@/components/project/recent-project-tracker";
 import { MacroTimeline, MacroTimelineViewToggle, type MacroTimelineDisplayMode } from "@/components/project/timeline";
 import { ResponsibilityList } from "@/components/responsibilities/responsibility-list";
 import { FormMessage } from "@/components/shared/form-message";
 import { SetupRequired } from "@/components/shared/setup-required";
 import { getDocumentPhaseOrderForProjectPhases, normalizeDocumentPhaseKey } from "@/features/documents/phases";
 import { getProjectDetail, getProjectTemplates } from "@/features/projects/queries";
-import { getMainProjectState } from "@/features/projects/state";
 
 type ProjectPageProps = {
   params: Promise<{ id: string }>;
@@ -49,14 +47,6 @@ export default async function AdminProjectPage({ params, searchParams }: Project
 
   return (
     <AppWorkspace width="wide">
-      <RecentAdminProjectTracker
-        project={{
-          id: project.id,
-          name: project.name,
-          state: getMainProjectState(project),
-          organizationId: project.organizationId
-        }}
-      />
       {result.setupRequired ? <SetupRequired message={result.error} /> : null}
 
       <ProjectHeader project={project} mode="admin" actions={<ProjectManageMenu project={project} />} />

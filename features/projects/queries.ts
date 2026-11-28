@@ -5,7 +5,9 @@ import type { Client, Project, ProjectTemplate } from "@/types/domain";
 import { emptyWithError, type DataState } from "./errors";
 import { clients as demoClients, getProjectById, projectTemplates as demoTemplates, projects as demoProjects } from "./demo-data";
 import { mapDeliverable, mapDocument, mapPhase, mapProject, mapResponsibility } from "./mappers";
+import { sortByRecentActivity } from "./activity";
 import { parseResponsibilityPresets } from "./responsibilities";
+import { getMainProjectState } from "./state";
 import { phaseNamesFromTemplateDefault, templatePhaseDefinitionsFromDefault } from "./template-phases";
 
 type Profile = Database["public"]["Tables"]["profiles"]["Row"];
@@ -387,6 +389,104 @@ export async function getProjectDetail(id: string): Promise<DataState<Project | 
       documents: (documentsResult.data ?? []).map(mapDocument),
       responsibilities: (responsibilitiesResult.data ?? []).map(mapResponsibility)
     }),
+    error: null
+  };
+}
+
+export type RecentProjectLink = { id: string; name: string; state: string };
+
+/**
+ * The few projects shown under "Projects" in the sidebar, ordered by latest activity
+ * (project or deliverable changes) so it works across devices.
+ */
+export async function getRecentProjectLinks(area: "admin" | "portal", limit = 4): Promise<RecentProjectLink[]> {
+  const supabase = await getClient();
+  let projects: Project[];
+
+  if (!supabase) {
+    projects = area === "admin" ? demoProjects : demoProjects.filter((project) => project.activationState === "activated");
+  } else {
+    let query = supabase
+      .from("projects")
+      .select("id,name,status,activation_state,archive_reason,pre_activation_status,created_at,updated_at,deliverables(updated_at)")
+      .order("updated_at", { ascending: false })
+      .limit(25);
+
+    if (area === "portal") {
+      query = query.eq("activation_state", "activated");
+    }
+
+    const { data, error } = await query;
+
+    if (error || !data) {
+      return [];
+    }
+
+    projects = data.map((row: any) => ({
+      id: row.id,
+      name: row.name,
+      status: row.status,
+      activationState: row.activation_state,
+      createdAt: row.created_at,
+      updatedAt: row.updated_at,
+      deliverables: (row.deliverables ?? []).map((deliverable: { updated_at: string }) => ({ updatedAt: deliverable.updated_at }))
+    })) as Project[];
+  }
+
+  return sortByRecentActivity(projects.filter((project) => project.status !== "archived"))
+    .slice(0, limit)
+    .map((project) => ({ id: project.id, name: project.name, state: getMainProjectState(project) }));
+}
+
+export type ClientDetail = Client & { projects: Project[] };
+
+export async function getClientDetail(id: string): Promise<DataState<ClientDetail | null>> {
+  const supabase = await getClient();
+
+  if (!supabase) {
+    const client = demoClients.find((item) => item.id === id) ?? null;
+    return {
+      data: client ? { ...client, projects: demoProjects.filter((project) => project.clientName === client.name) } : null,
+      error: "Supabase environment is not configured."
+    };
+  }
+
+  if (!uuidPattern.test(id)) {
+    return { data: null, error: "This client link is no longer valid." };
+  }
+
+  const { data: client, error } = await supabase.from("clients").select("id,name,primary_contact_email,status").eq("id", id).maybeSingle();
+
+  if (error) {
+    return emptyWithError(null, error);
+  }
+
+  if (!client) {
+    return { data: null, error: "Client not found." };
+  }
+
+  const { data: projects, error: projectsError } = await supabase
+    .from("projects")
+    .select("*, clients(name, primary_contact_email), project_templates(name, slug, supports_calendar, responsibility_presets), deliverables(*)")
+    .eq("client_id", id)
+    .order("created_at", { ascending: false });
+
+  if (projectsError) {
+    return emptyWithError(null, projectsError);
+  }
+
+  return {
+    data: {
+      id: client.id,
+      name: client.name,
+      primaryContactEmail: client.primary_contact_email,
+      status: client.status,
+      projects: (projects ?? []).map((project: any) =>
+        mapProject(project, {
+          deliverables: (project.deliverables ?? []).map((deliverable: Database["public"]["Tables"]["deliverables"]["Row"]) => mapDeliverable(deliverable))
+        })
+      )
+    },
     error: null
   };
 }

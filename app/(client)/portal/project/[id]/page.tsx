@@ -5,7 +5,6 @@ import { DeliverablesList } from "@/components/deliverables/deliverables-list";
 import { DocumentList } from "@/components/documents/document-list";
 import { ProjectHeader } from "@/components/project/project-header";
 import { ProjectSectionNav } from "@/components/project/project-section-nav";
-import { RecentClientProjectTracker } from "@/components/project/recent-project-tracker";
 import { MacroTimeline, MacroTimelineViewToggle, type MacroTimelineDisplayMode } from "@/components/project/timeline";
 import { ResponsibilityList } from "@/components/responsibilities/responsibility-list";
 import { FormMessage } from "@/components/shared/form-message";
@@ -47,13 +46,6 @@ export default async function PortalProjectPage({ params, searchParams }: Portal
 
   return (
     <AppWorkspace width="wide">
-      <RecentClientProjectTracker
-        project={{
-          id: project.id,
-          name: project.name,
-          state: getMainProjectState(project)
-        }}
-      />
       {isTeamPreview ? (
         <FormMessage type="info">
           You&apos;re previewing the client portal from a team account. Approve and revision buttons only appear for the client.

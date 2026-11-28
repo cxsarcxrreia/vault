@@ -54,6 +54,7 @@ export function DraftProjectForm({
   const templateIdFromQuery = searchParams.get("templateId") ?? "";
   const templateCreated = searchParams.get("templateCreated") === "1";
   const resumeDraft = searchParams.get("resumeDraft") === "1";
+  const openRequested = searchParams.get("new") === "1";
 
   const [projectName, setProjectName] = useState("");
   const [clientName, setClientName] = useState("");
@@ -76,6 +77,10 @@ export function DraftProjectForm({
     const raw = window.sessionStorage.getItem(DRAFT_PROJECT_STORAGE_KEY);
     const shouldRestoreDraft = resumeDraft || Boolean(templateIdFromQuery) || templateCreated;
     let animationFrameId = 0;
+
+    if (openRequested && detailsRef.current) {
+      detailsRef.current.open = true;
+    }
 
     if (!shouldRestoreDraft) {
       if (raw) {
@@ -118,7 +123,7 @@ export function DraftProjectForm({
         window.cancelAnimationFrame(animationFrameId);
       }
     };
-  }, [resumeDraft, templateCreated, templateIdFromQuery]);
+  }, [openRequested, resumeDraft, templateCreated, templateIdFromQuery]);
 
   const persistDraftState = () => {
     if (typeof window === "undefined") {

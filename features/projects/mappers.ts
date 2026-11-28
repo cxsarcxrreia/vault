@@ -41,6 +41,7 @@ export function mapDeliverable(
     revisionsRemaining: row.revisions_remaining,
     externalUrl: row.external_url,
     internalNotes: row.internal_notes,
+    updatedAt: row.updated_at,
     comments: comments.map((comment) => ({
       id: comment.id,
       body: comment.body,

@@ -37,7 +37,7 @@ export function ProjectSectionNav({ sections }: { sections: ProjectSection[] }) 
   return (
     <nav
       aria-label="Project sections"
-      className="sticky top-0 z-30 -mx-5 border-b border-neutral-200 bg-white/90 px-5 backdrop-blur md:-mx-10 md:px-10"
+      className="sticky top-14 z-30 -mx-5 lg:top-0 border-b border-neutral-200 bg-white/90 px-5 backdrop-blur md:-mx-10 md:px-10"
     >
       <ul className="flex gap-1 overflow-x-auto py-2 [scrollbar-width:none]">
         {sections.map((section) => (

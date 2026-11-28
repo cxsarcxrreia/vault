@@ -44,6 +44,7 @@ export type Deliverable = {
   externalUrl: string | null;
   internalNotes?: string | null;
   comments?: DeliverableComment[];
+  updatedAt?: string;
 };
 
 export type DeliverableComment = {
