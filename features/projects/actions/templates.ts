@@ -4,22 +4,65 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { ActionError, type ActionResult } from "@/lib/actions/result";
-import { check, getTeamContext, parseForm, runAction, uuidSchema } from "./context";
+import { check, getTeamContext, parseForm, responsibilityOwnerSchema, runAction, uuidSchema } from "./context";
 
 const serviceTemplateSchema = z.object({
-  templateName: z.string().min(2).max(120),
+  templateName: z.string().trim().min(2).max(120),
   source: z.enum(["templates", "project-draft"]).default("templates"),
   phaseDefinitions: z
     .array(
       z.object({
-        name: z.string().min(1).max(120),
+        name: z.string().trim().min(1).max(120),
         phaseKey: z.string().min(1).max(120),
         allowsDocuments: z.boolean(),
         isStandard: z.boolean().optional()
       })
     )
-    .min(1)
+    .min(1),
+  deliverableTypes: z.array(z.string().trim().min(1).max(80)).max(30),
+  responsibilityPresets: z.array(z.object({ title: z.string().trim().min(2).max(120), owner: responsibilityOwnerSchema })).max(30)
 });
+
+type ServiceTemplateInput = z.infer<typeof serviceTemplateSchema>;
+
+function parseJsonList(values: FormDataEntryValue[]) {
+  return values.map(String).flatMap((value) => {
+    try {
+      return [JSON.parse(value)];
+    } catch {
+      return [];
+    }
+  });
+}
+
+/** Reads the builder form. Phase and preset rows arrive as one JSON string per hidden input. */
+function readTemplateForm(formData: FormData): ServiceTemplateInput {
+  const data = parseForm(
+    serviceTemplateSchema,
+    {
+      templateName: formData.get("templateName"),
+      source: formData.get("source") === "project-draft" ? "project-draft" : "templates",
+      phaseDefinitions: parseJsonList(formData.getAll("phaseDefinition")),
+      deliverableTypes: formData.getAll("deliverableType").map(String),
+      responsibilityPresets: parseJsonList(formData.getAll("responsibilityPreset"))
+    },
+    "Give the template a name and add at least one phase to the timeline."
+  );
+
+  const phaseDefinitions = data.phaseDefinitions.filter(
+    (phase, index, values) => values.findIndex((item) => item.phaseKey === phase.phaseKey) === index
+  );
+  const deliverableTypes = Array.from(new Set(data.deliverableTypes.map((value) => value.trim())));
+  const responsibilityPresets = data.responsibilityPresets.filter(
+    (preset, index, values) => values.findIndex((item) => item.title.toLowerCase() === preset.title.toLowerCase()) === index
+  );
+
+  if (!phaseDefinitions.length) {
+    throw new ActionError("Add at least one phase to the timeline before saving.");
+  }
+
+  return { ...data, phaseDefinitions, deliverableTypes, responsibilityPresets };
+}
 
 function slugifyTemplateName(value: string) {
   const slug = value
@@ -57,51 +100,30 @@ async function getUniqueTemplateSlug(supabase: any, organizationId: string, temp
   return `${baseSlug}-${suffix}`;
 }
 
+function templateColumns(data: ServiceTemplateInput) {
+  return {
+    name: data.templateName,
+    default_phases: data.phaseDefinitions,
+    deliverable_type_suggestions: data.deliverableTypes,
+    responsibility_presets: data.responsibilityPresets
+  };
+}
+
 export async function createServiceTemplate(formData: FormData): Promise<ActionResult> {
-  let destination = "/admin/templates?created=service-template";
+  let destination: string | null = null;
 
   const result = await runAction(async () => {
-    const parsedPhaseDefinitions = formData
-      .getAll("phaseDefinition")
-      .map(String)
-      .flatMap((value) => {
-        try {
-          return [JSON.parse(value)];
-        } catch {
-          return [];
-        }
-      });
-    const data = parseForm(
-      serviceTemplateSchema,
-      {
-        templateName: formData.get("templateName"),
-        source: formData.get("source") === "project-draft" ? "project-draft" : "templates",
-        phaseDefinitions: parsedPhaseDefinitions
-      },
-      "Give the template a name and add at least one macro phase."
-    );
-
+    const data = readTemplateForm(formData);
     const { supabase, profile } = await getTeamContext();
-    const uniquePhaseDefinitions = data.phaseDefinitions.filter(
-      (phase, index, values) => values.findIndex((item) => item.phaseKey === phase.phaseKey) === index
-    );
-
-    if (!uniquePhaseDefinitions.length) {
-      throw new ActionError("Add at least one macro phase before saving the template.");
-    }
-
     const slug = await getUniqueTemplateSlug(supabase, profile.organization_id, data.templateName);
     const { data: template, error } = await supabase
       .from("project_templates")
       .insert({
         organization_id: profile.organization_id,
-        name: data.templateName,
         slug,
         description: null,
         supports_calendar: false,
-        default_phases: uniquePhaseDefinitions,
-        deliverable_type_suggestions: [],
-        responsibility_presets: []
+        ...templateColumns(data)
       })
       .select("id")
       .single();
@@ -110,16 +132,46 @@ export async function createServiceTemplate(formData: FormData): Promise<ActionR
 
     revalidatePath("/admin/templates");
     revalidatePath("/admin/projects");
-
-    if (data.source === "project-draft") {
-      destination = `/admin/projects?templateId=${template.id}&templateCreated=1`;
-    }
-
+    destination =
+      data.source === "project-draft" ? `/admin/projects?templateId=${template.id}&templateCreated=1` : "/admin/templates?created=service-template";
     return "Template saved.";
   });
 
-  if (result?.ok) {
+  if (destination) {
     redirect(destination);
+  }
+
+  return result;
+}
+
+/** Updates one of the organization's own templates. Projects already created from it keep their timeline. */
+export async function updateServiceTemplate(formData: FormData): Promise<ActionResult> {
+  let saved = false;
+
+  const result = await runAction(async () => {
+    const templateId = parseForm(uuidSchema, formData.get("templateId"), "That template couldn't be found.");
+    const data = readTemplateForm(formData);
+    const { supabase, profile } = await getTeamContext();
+    const { error, count } = await supabase
+      .from("project_templates")
+      .update(templateColumns(data), { count: "exact" })
+      .eq("id", templateId)
+      .eq("organization_id", profile.organization_id);
+
+    check(error);
+
+    if (!count) {
+      throw new ActionError("Only your own templates can be edited. Duplicate a standard template to customize it.");
+    }
+
+    revalidatePath("/admin/templates");
+    revalidatePath("/admin/projects");
+    saved = true;
+    return "Template updated.";
+  });
+
+  if (saved) {
+    redirect("/admin/templates?updated=template-updated");
   }
 
   return result;

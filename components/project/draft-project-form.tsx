@@ -111,6 +111,7 @@ export function DraftProjectForm({
     } else if (templateIdFromQuery) {
       animationFrameId = window.requestAnimationFrame(() => {
         setTemplateId(templateIdFromQuery);
+        setResponsibilityRows(getDefaultResponsibilityRows(templates.find((template) => template.id === templateIdFromQuery)));
       });
     }
 
@@ -123,7 +124,7 @@ export function DraftProjectForm({
         window.cancelAnimationFrame(animationFrameId);
       }
     };
-  }, [openRequested, resumeDraft, templateCreated, templateIdFromQuery]);
+  }, [openRequested, resumeDraft, templateCreated, templateIdFromQuery, templates]);
 
   const persistDraftState = () => {
     if (typeof window === "undefined") {
