@@ -3,6 +3,8 @@ import { getCurrentOrganizationIdentity, getRecentProjectLinks } from "@/feature
 
 const navItems = [
   { href: "/admin", label: "Overview" },
+  { href: "/admin/insights", label: "Insights" },
+  { href: "/admin/entries", label: "Income" },
   { href: "/admin/clients", label: "Clients" },
   { href: "/admin/projects", label: "Projects" },
   { href: "/admin/templates", label: "Templates" },

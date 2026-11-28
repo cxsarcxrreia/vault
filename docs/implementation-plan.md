@@ -110,6 +110,15 @@ The app uses one Supabase project for many agencies. Agency-owned tables carry o
 - Team home shows a "What's waiting" inbox; recent projects come from database activity instead of browser storage.
 - Clients have a detail page.
 
+## Income and Insights (feature/freelance-insights)
+
+- Merged the "Painel Freelance" dashboard into VAULT: `work_entries` table, project budgets, organization revenue goals (migration `202611280004_work_entries_and_budgets.sql`).
+- `/admin/insights`: KPIs, stacked monthly income by area (unpaid hatched), outlook (received / to receive / upcoming / budget left), goal rings, area and client breakdowns, goals editor.
+- `/admin/entries`: income list with filters, bulk actions and inline editing. Project pages get a budget panel; client pages list their income.
+- Client email is optional so past clients can exist without portal access; activation still requires one.
+- `scripts/import-freelance.mjs` imports a Painel backup using the client grouping from the Client Sorter artifact.
+- Not ported from the panel: Leads and Despesas (expenses).
+
 ## Later
 
 - Point RLS policies and SQL functions at `status` / `activated_at`, then drop `activation_state` and `pre_activation_status` and the sync trigger.

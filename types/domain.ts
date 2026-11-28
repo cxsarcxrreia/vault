@@ -88,7 +88,7 @@ export type ResponsibilityItem = {
 export type Client = {
   id: string;
   name: string;
-  primaryContactEmail: string;
+  primaryContactEmail: string | null;
   status: "lead" | "active" | "archived";
   activeProjectId?: string | null;
 };
@@ -116,6 +116,9 @@ export type Project = {
   archiveReason?: ArchiveReason | null;
   /** Set when the client portal was first activated; stays set through pause/archive. */
   activatedAt: string | null;
+  /** Agreed budget in euros, if set. */
+  budget: number | null;
+  clientId?: string | null;
   currentPhase: string;
   templateName: string;
   templateSlug?: string | null;
@@ -130,4 +133,31 @@ export type Project = {
   documents: ProjectDocument[];
   responsibilities: ResponsibilityItem[];
   supportsCalendar: boolean;
+};
+
+export type WorkArea = "fotovideo" | "limpeza" | "arquitrafego" | "casa" | "outros" | "software";
+
+/** One invoiced job or payment (income). Team-only. */
+export type WorkEntry = {
+  id: string;
+  date: string;
+  description: string;
+  area: WorkArea;
+  amount: number;
+  paid: boolean;
+  clientId: string | null;
+  clientName: string | null;
+  projectId: string | null;
+  projectName: string | null;
+};
+
+export type RevenueGoals = {
+  /** Which revenue the goals track: everything, or one area (the panel tracked Foto & Vídeo). */
+  scope: WorkArea | "all";
+  monthlyDefault: number;
+  annualDefault: number;
+  /** Keyed "YYYY-MM". */
+  monthlyOverrides: Record<string, number>;
+  /** Keyed "YYYY". */
+  annualOverrides: Record<string, number>;
 };

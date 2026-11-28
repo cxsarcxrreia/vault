@@ -8,11 +8,16 @@ import { SetupRequired } from "@/components/shared/setup-required";
 import { Badge } from "@/components/ui/badge";
 import { ButtonLink } from "@/components/ui/button";
 import { getClientDetail } from "@/features/projects/queries";
+import { EntriesTable } from "@/components/finance/entries-table";
+import { EntryForm } from "@/components/finance/entry-form";
+import { euro, totals } from "@/features/finance/metrics";
+import { getEntryOptions } from "@/features/finance/options";
+import { getWorkEntries } from "@/features/finance/queries";
 import { isProjectActivated } from "@/features/projects/state";
 
 export default async function ClientDetailPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  const result = await getClientDetail(id);
+  const [result, entriesResult, options] = await Promise.all([getClientDetail(id), getWorkEntries({ clientId: id }), getEntryOptions()]);
   const client = result.data;
 
   if (!client) {
@@ -25,6 +30,7 @@ export default async function ClientDetailPage({ params }: { params: Promise<{ i
   }
 
   const portalProject = client.projects.find((project) => isProjectActivated(project) && project.status !== "archived");
+  const income = totals(entriesResult.data);
   const openDeliverables = client.projects
     .filter((project) => project.status !== "archived")
     .flatMap((project) => project.deliverables)
@@ -43,10 +49,14 @@ export default async function ClientDetailPage({ params }: { params: Promise<{ i
         title={client.name}
         meta={
           <span className="flex flex-wrap items-center gap-x-4 gap-y-1">
-            <a href={`mailto:${client.primaryContactEmail}`} className="inline-flex items-center gap-1.5 hover:text-neutral-900">
-              <Mail className="size-3.5" aria-hidden="true" />
-              {client.primaryContactEmail}
-            </a>
+            {client.primaryContactEmail ? (
+              <a href={`mailto:${client.primaryContactEmail}`} className="inline-flex items-center gap-1.5 hover:text-neutral-900">
+                <Mail className="size-3.5" aria-hidden="true" />
+                {client.primaryContactEmail}
+              </a>
+            ) : (
+              <span className="text-neutral-400">No email yet</span>
+            )}
             <Badge tone={client.status === "active" ? "active" : "neutral"}>{client.status}</Badge>
           </span>
         }
@@ -60,7 +70,15 @@ export default async function ClientDetailPage({ params }: { params: Promise<{ i
         }
       />
 
-      <div className="grid grid-cols-3 gap-4 rounded-2xl border border-neutral-200 p-4">
+      <div className="grid grid-cols-2 gap-4 rounded-2xl border border-neutral-200 p-4 sm:grid-cols-5">
+        <div>
+          <p className="text-[11px] text-neutral-400">Invoiced</p>
+          <p className="mt-0.5 text-[15px] font-semibold tabular-nums">{euro(income.invoiced)}</p>
+        </div>
+        <div>
+          <p className="text-[11px] text-neutral-400">Still to receive</p>
+          <p className="mt-0.5 text-[15px] font-semibold tabular-nums">{euro(income.due + income.upcoming)}</p>
+        </div>
         <div>
           <p className="text-[11px] text-neutral-400">Projects</p>
           <p className="mt-0.5 text-[15px] font-semibold tabular-nums">{client.projects.length}</p>
@@ -74,6 +92,19 @@ export default async function ClientDetailPage({ params }: { params: Promise<{ i
           <p className="mt-0.5 text-[15px] font-semibold tabular-nums">{openDeliverables}</p>
         </div>
       </div>
+
+      <ContentSection title="Income" description="Every job invoiced to this client. Team only.">
+        <details className="smooth-details group rounded-2xl border border-dashed border-neutral-300 bg-white open:border-solid open:border-neutral-200">
+          <summary className="flex cursor-pointer list-none items-center gap-2 rounded-2xl px-4 py-3 text-sm font-semibold hover:bg-neutral-50 [&::-webkit-details-marker]:hidden">
+            <span className="flex size-6 items-center justify-center rounded-full border bg-neutral-50 text-neutral-500 transition-transform group-open:rotate-45">+</span>
+            Add income for {client.name}
+          </summary>
+          <div className="border-t border-neutral-100 p-4">
+            <EntryForm clients={options.clients} projects={options.projects.filter((project) => project.clientId === client.id)} fixed={{ clientId: client.id }} />
+          </div>
+        </details>
+        <EntriesTable entries={entriesResult.data} clients={options.clients} projects={options.projects} hideClientColumn />
+      </ContentSection>
 
       <ContentSection title="Projects" description="Everything you've run with this client.">
         {client.projects.length ? (
