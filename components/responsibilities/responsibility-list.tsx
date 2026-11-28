@@ -137,6 +137,18 @@ function ResponsibilityEditor({
           <OwnerPicker value={owner} onChange={setOwner} />
         </div>
         <label className="block space-y-1">
+          <span className="text-[11px] font-medium text-neutral-500">
+            {owner === "external" ? "Who exactly (optional)" : "Specific person (optional)"}
+          </span>
+          <input
+            name="assigneeName"
+            maxLength={120}
+            defaultValue={item?.assigneeName}
+            placeholder={owner === "external" ? "e.g. João (drone pilot)" : owner === "client" ? "e.g. Marta from marketing" : "e.g. Ana"}
+            className="h-9 w-full rounded-lg border border-neutral-200 bg-white px-3 text-sm outline-none focus:border-neutral-400"
+          />
+        </label>
+        <label className="block space-y-1">
           <span className="text-[11px] font-medium text-neutral-500">Note for the client (optional)</span>
           <input
             name="notes"
@@ -176,7 +188,10 @@ function ResponsibilityRow({ item, editable, onEdit }: { item: ResponsibilityIte
   const content = (
     <>
       <span className="min-w-0 flex-1">
-        <span className="block text-[13px] font-medium text-neutral-900">{item.title}</span>
+        <span className="flex flex-wrap items-baseline gap-x-1.5 text-[13px] font-medium text-neutral-900">
+          {item.title}
+          {item.assigneeName ? <span className="text-xs font-normal text-neutral-500">· {item.assigneeName}</span> : null}
+        </span>
         {item.notes ? <span className="mt-0.5 block text-xs leading-5 text-neutral-500">{item.notes}</span> : null}
       </span>
       {editable ? (

@@ -2,7 +2,12 @@ import type { ArchiveReason, Project, ProjectStatus } from "@/types/domain";
 
 export type MainProjectState = "Draft" | "Active" | "Paused" | "Archived";
 
-export function getMainProjectState(project: Pick<Project, "status" | "activationState">): MainProjectState {
+/** True once the client portal has been activated (stays true through pause and archive). */
+export function isProjectActivated(project: Pick<Project, "status" | "activatedAt">) {
+  return Boolean(project.activatedAt) || project.status === "active" || project.status === "paused" || project.status === "complete";
+}
+
+export function getMainProjectState(project: Pick<Project, "status" | "activatedAt">): MainProjectState {
   if (project.status === "archived") {
     return "Archived";
   }
@@ -11,7 +16,7 @@ export function getMainProjectState(project: Pick<Project, "status" | "activatio
     return "Paused";
   }
 
-  if (project.status === "active" || project.activationState === "activated") {
+  if (isProjectActivated(project)) {
     return "Active";
   }
 
@@ -35,11 +40,10 @@ export function formatArchiveReason(reason?: ArchiveReason | null) {
 }
 
 /*
- * One lifecycle for the whole project.
- *
- * The database still tracks three overlapping fields (status, pre_activation_status and
- * activation_state). This derives a single stage from them so the UI can show one stepper
- * and one "next step" instead of three separate controls.
+ * One lifecycle for the whole project, read straight from `projects.status`:
+ *   draft → proposal_sent → proposal_approved → payment_confirmed → active (⇄ paused) → complete / archived
+ * The legacy activation_state / pre_activation_status columns are derived in the database
+ * (see supabase/migrations/202611280002_project_lifecycle_sync.sql) and not used by the app.
  */
 
 export type LifecycleStage = "draft" | "proposal_sent" | "proposal_approved" | "payment_confirmed" | "active" | "complete";
@@ -71,21 +75,20 @@ export const NEXT_STEP_COPY: Record<Exclude<LifecycleNextStep, null>, { label: s
   activate: { label: "Activate client portal", hint: "The client gets access and a magic-link email." }
 };
 
-export function getProjectLifecycle(project: Pick<Project, "status" | "activationState" | "preActivationStatus" | "archiveReason">) {
+/** Pre-activation statuses the team can move between freely. */
+export const PRE_ACTIVATION_STATUSES: ProjectStatus[] = ["draft", "proposal_sent", "proposal_approved", "payment_confirmed"];
+
+export function getProjectLifecycle(project: Pick<Project, "status" | "activatedAt" | "archiveReason">) {
   let stage: LifecycleStage;
 
   if (project.status === "complete" || (project.status === "archived" && project.archiveReason === "completed")) {
     stage = "complete";
-  } else if (project.activationState === "activated" || project.status === "active" || project.status === "paused") {
+  } else if (isProjectActivated(project)) {
     stage = "active";
-  } else if (project.activationState === "payment_confirmed" || project.status === "payment_confirmed") {
-    stage = "payment_confirmed";
-  } else if (project.activationState === "proposal_approved" || project.preActivationStatus === "proposal_approved") {
-    stage = "proposal_approved";
-  } else if (project.status === "proposal_sent" || project.preActivationStatus === "proposal_sent") {
-    stage = "proposal_sent";
-  } else {
+  } else if (project.status === "archived") {
     stage = "draft";
+  } else {
+    stage = project.status as LifecycleStage;
   }
 
   const hold: LifecycleHold =

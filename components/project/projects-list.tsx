@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useMemo, useState } from "react";
 import { deleteDraftProject } from "@/features/projects/actions/lifecycle";
 import { getProjectHealth } from "@/features/projects/health";
-import { formatArchiveReason, getMainProjectState, getProjectStateTone } from "@/features/projects/state";
+import { formatArchiveReason, getMainProjectState, getProjectStateTone, isProjectActivated } from "@/features/projects/state";
 import { Badge } from "@/components/ui/badge";
 import { HealthBadge } from "@/components/project/health-badge";
 import { ConfirmSubmitButton } from "@/components/shared/confirm-submit-button";
@@ -158,7 +158,7 @@ function ProjectInsight({ label, value, tone }: { label: string; value: string; 
 
 function ProjectRow({ project, mode }: { project: Project; mode: "admin" | "client" }) {
   const archiveReason = formatArchiveReason(project.archiveReason);
-  const canDelete = mode === "admin" && project.activationState === "internal_draft" && ["draft", "proposal_sent"].includes(project.status);
+  const canDelete = mode === "admin" && !isProjectActivated(project) && ["draft", "proposal_sent", "proposal_approved"].includes(project.status);
   const href = mode === "admin" ? `/admin/projects/${project.id}` : `/portal/project/${project.id}`;
   const insights = [getProjectTimeInsight(project), getDeliverablesInsight(project), getNextDeliveryInsight(project)];
   const health = getProjectHealth(project);

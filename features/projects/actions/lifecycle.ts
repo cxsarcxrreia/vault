@@ -20,7 +20,8 @@ import {
   revalidateProject,
   runAction,
   syncPrimaryClientMembership,
-  uuidSchema
+  uuidSchema,
+  wasActivated
 } from "./context";
 
 const draftProjectSchema = z.object({
@@ -149,8 +150,6 @@ export async function createDraftProject(formData: FormData): Promise<ActionResu
         starts_on: data.startsOn || null,
         ends_on: data.endsOn || null,
         status: "draft",
-        pre_activation_status: "draft",
-        activation_state: "internal_draft",
         current_phase_key: phaseRows[0]?.phase_key ?? "onboarding",
         created_by: user.id
       })
@@ -200,20 +199,14 @@ export async function updateDealStatus(formData: FormData): Promise<ActionResult
     const status = parseForm(z.enum(["draft", "proposal_sent", "proposal_approved"]), formData.get("status"));
     const { supabase, project } = await getProjectContext(projectId);
 
-    if (
-      project.activation_state === "payment_confirmed" ||
-      project.activation_state === "activated" ||
-      ["payment_confirmed", "active", "paused", "complete", "archived"].includes(project.status)
-    ) {
+    if (wasActivated(project) || !["draft", "proposal_sent", "proposal_approved"].includes(project.status)) {
       throw new ActionError("Payment is already confirmed, so the proposal status can no longer change.");
     }
 
     const { error } = await supabase
       .from("projects")
       .update({
-        pre_activation_status: status,
-        activation_state: status === "proposal_approved" ? "proposal_approved" : "internal_draft",
-        status: status === "proposal_sent" ? "proposal_sent" : "draft",
+        status,
         proposal_approved_at: status === "proposal_approved" ? new Date().toISOString() : null
       })
       .eq("id", projectId);
@@ -234,26 +227,21 @@ export async function confirmPayment(formData: FormData): Promise<ActionResult> 
       throw new ActionError("Resume or restore the project before changing payment.");
     }
 
-    if (project.activation_state === "activated" || project.status === "active") {
+    if (wasActivated(project)) {
       throw new ActionError("This project is already active.");
     }
 
-    if (project.activation_state === "payment_confirmed" || project.status === "payment_confirmed") {
+    if (project.status === "payment_confirmed") {
       return "Payment is already confirmed.";
     }
 
-    if (project.pre_activation_status !== "proposal_approved" && project.activation_state !== "proposal_approved") {
+    if (project.status !== "proposal_approved") {
       throw new ActionError("Mark the proposal as approved before confirming payment.");
     }
 
     const { error } = await supabase
       .from("projects")
-      .update({
-        pre_activation_status: "payment_confirmed",
-        status: "payment_confirmed",
-        activation_state: "payment_confirmed",
-        payment_confirmed_at: new Date().toISOString()
-      })
+      .update({ status: "payment_confirmed", payment_confirmed_at: new Date().toISOString() })
       .eq("id", projectId);
 
     check(error);
@@ -271,11 +259,11 @@ export async function activateProject(formData: FormData): Promise<ActionResult>
       throw new ActionError("Resume or restore the project before activating the portal.");
     }
 
-    if (project.activation_state === "activated" || project.status === "active") {
+    if (wasActivated(project)) {
       return "The client portal is already active.";
     }
 
-    if (project.activation_state !== "payment_confirmed" || project.status !== "payment_confirmed") {
+    if (project.status !== "payment_confirmed") {
       throw new ActionError("Confirm payment before activating the client portal.");
     }
 
@@ -291,7 +279,6 @@ export async function activateProject(formData: FormData): Promise<ActionResult>
       .from("projects")
       .update({
         status: "active",
-        activation_state: "activated",
         archive_reason: null,
         activated_at: new Date().toISOString(),
         current_phase_key: firstPhase?.phase_key ?? "onboarding"
@@ -380,7 +367,7 @@ export async function restoreProject(formData: FormData): Promise<ActionResult> 
 
     const { error } = await supabase
       .from("projects")
-      .update({ status: project.activation_state === "activated" ? "active" : "draft", archive_reason: null })
+      .update({ status: wasActivated(project) ? "active" : "draft", archive_reason: null })
       .eq("id", projectId);
 
     check(error);
@@ -394,7 +381,7 @@ export async function deleteDraftProject(formData: FormData): Promise<ActionResu
     const projectId = parseForm(uuidSchema, formData.get("projectId"));
     const { supabase, project } = await getProjectContext(projectId);
 
-    if (project.activation_state !== "internal_draft" || !["draft", "proposal_sent"].includes(project.status)) {
+    if (wasActivated(project) || !["draft", "proposal_sent", "proposal_approved"].includes(project.status)) {
       throw new ActionError("Only drafts that were never activated can be deleted. Archive active work instead.");
     }
 
@@ -423,7 +410,7 @@ export async function syncClientPortalAccess(formData: FormData): Promise<Action
     const projectId = parseForm(uuidSchema, formData.get("projectId"));
     const { supabase, project } = await getProjectContext(projectId);
 
-    if (project.activation_state !== "activated" && project.status !== "active") {
+    if (!wasActivated(project)) {
       throw new ActionError("Activate the project before syncing client portal access.");
     }
 

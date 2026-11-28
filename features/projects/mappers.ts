@@ -68,7 +68,8 @@ export function mapResponsibility(row: Database["public"]["Tables"]["responsibil
     id: row.id,
     title: row.title,
     owner: row.owner,
-    notes: row.notes ?? undefined
+    notes: row.notes ?? undefined,
+    assigneeName: row.assignee_name ?? undefined
   };
 }
 
@@ -101,8 +102,7 @@ export function mapProject(
     summary: row.summary ?? "No summary yet.",
     status: row.status,
     archiveReason: row.archive_reason,
-    preActivationStatus: row.pre_activation_status,
-    activationState: row.activation_state,
+    activatedAt: row.activated_at,
     currentPhase,
     templateName: template?.name ?? row.service_type ?? "Custom project",
     templateSlug: template?.slug ?? null,

@@ -632,6 +632,7 @@ export type Database = {
           payment_confirmed_at: string | null
           pre_activation_status: Database["public"]["Enums"]["deal_status"]
           proposal_approved_at: string | null
+          proposal_approved_by_email: string | null
           proposal_token: string
           service_type: string | null
           starts_on: string | null
@@ -655,6 +656,7 @@ export type Database = {
           payment_confirmed_at?: string | null
           pre_activation_status?: Database["public"]["Enums"]["deal_status"]
           proposal_approved_at?: string | null
+          proposal_approved_by_email?: string | null
           proposal_token?: string
           service_type?: string | null
           starts_on?: string | null
@@ -678,6 +680,7 @@ export type Database = {
           payment_confirmed_at?: string | null
           pre_activation_status?: Database["public"]["Enums"]["deal_status"]
           proposal_approved_at?: string | null
+          proposal_approved_by_email?: string | null
           proposal_token?: string
           service_type?: string | null
           starts_on?: string | null
@@ -719,6 +722,7 @@ export type Database = {
       }
       responsibility_items: {
         Row: {
+          assignee_name: string | null
           created_at: string
           id: string
           notes: string | null
@@ -729,6 +733,7 @@ export type Database = {
           updated_at: string
         }
         Insert: {
+          assignee_name?: string | null
           created_at?: string
           id?: string
           notes?: string | null
@@ -739,6 +744,7 @@ export type Database = {
           updated_at?: string
         }
         Update: {
+          assignee_name?: string | null
           created_at?: string
           id?: string
           notes?: string | null
@@ -832,6 +838,7 @@ export type Database = {
       project_status:
         | "draft"
         | "proposal_sent"
+        | "proposal_approved"
         | "payment_confirmed"
         | "active"
         | "complete"
@@ -1013,6 +1020,7 @@ export const Constants = {
       project_status: [
         "draft",
         "proposal_sent",
+        "proposal_approved",
         "payment_confirmed",
         "active",
         "complete",

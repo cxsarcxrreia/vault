@@ -8,6 +8,7 @@ import { SetupRequired } from "@/components/shared/setup-required";
 import { Badge } from "@/components/ui/badge";
 import { ButtonLink } from "@/components/ui/button";
 import { getClientDetail } from "@/features/projects/queries";
+import { isProjectActivated } from "@/features/projects/state";
 
 export default async function ClientDetailPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
@@ -23,7 +24,7 @@ export default async function ClientDetailPage({ params }: { params: Promise<{ i
     );
   }
 
-  const portalProject = client.projects.find((project) => project.activationState === "activated" && project.status !== "archived");
+  const portalProject = client.projects.find((project) => isProjectActivated(project) && project.status !== "archived");
   const openDeliverables = client.projects
     .filter((project) => project.status !== "archived")
     .flatMap((project) => project.deliverables)

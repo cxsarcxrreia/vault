@@ -18,8 +18,7 @@ export type ProjectContextRow = {
   organization_id: string;
   client_id: string;
   status: string;
-  pre_activation_status: string | null;
-  activation_state: string;
+  activated_at: string | null;
   archive_reason: string | null;
 };
 
@@ -117,7 +116,7 @@ export async function getProjectContext(projectId: string, options: { editable?:
   const { supabase, profile } = await getTeamContext();
   const { data: project, error } = await supabase
     .from("projects")
-    .select("id,organization_id,client_id,status,pre_activation_status,activation_state,archive_reason")
+    .select("id,organization_id,client_id,status,activated_at,archive_reason")
     .eq("id", projectId)
     .maybeSingle();
 
@@ -142,6 +141,11 @@ export function isProjectPaused(project: { status: string }) {
 
 export function isProjectOperating(project: { status: string }) {
   return project.status === "active";
+}
+
+/** True once the client portal was activated, even if the project is now paused or archived. */
+export function wasActivated(project: { status: string; activated_at: string | null }) {
+  return Boolean(project.activated_at) || ["active", "paused", "complete"].includes(project.status);
 }
 
 /** Refreshes the team and client views of a project after a change. */

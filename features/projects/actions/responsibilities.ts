@@ -8,7 +8,8 @@ const responsibilitySchema = z.object({
   projectId: uuidSchema,
   title: z.string().trim().min(2).max(120),
   owner: responsibilityOwnerSchema,
-  notes: z.string().trim().max(600).optional()
+  notes: z.string().trim().max(600).optional(),
+  assigneeName: z.string().trim().max(120).optional()
 });
 
 const updateResponsibilitySchema = responsibilitySchema.extend({
@@ -25,7 +26,8 @@ function readResponsibility(formData: FormData) {
     projectId: formData.get("projectId"),
     title: formData.get("title"),
     owner: formData.get("owner"),
-    notes: formData.get("notes") || undefined
+    notes: formData.get("notes") || undefined,
+    assigneeName: formData.get("assigneeName") || undefined
   };
 }
 
@@ -43,6 +45,7 @@ export async function createResponsibilityItem(formData: FormData): Promise<Acti
       title: data.title,
       owner: data.owner,
       notes: data.notes || null,
+      assignee_name: data.assigneeName || null,
       position: (count ?? 0) + 1
     });
 
@@ -62,7 +65,7 @@ export async function updateResponsibilityItem(formData: FormData): Promise<Acti
     const { supabase } = await getProjectContext(data.projectId, { editable: true });
     const { error } = await supabase
       .from("responsibility_items")
-      .update({ title: data.title, owner: data.owner, notes: data.notes || null })
+      .update({ title: data.title, owner: data.owner, notes: data.notes || null, assignee_name: data.assigneeName || null })
       .eq("id", data.responsibilityId)
       .eq("project_id", data.projectId);
 

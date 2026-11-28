@@ -7,7 +7,7 @@ import { clients as demoClients, getProjectById, projectTemplates as demoTemplat
 import { mapDeliverable, mapDocument, mapPhase, mapProject, mapResponsibility } from "./mappers";
 import { sortByRecentActivity } from "./activity";
 import { parseResponsibilityPresets } from "./responsibilities";
-import { getMainProjectState } from "./state";
+import { getMainProjectState, isProjectActivated } from "./state";
 import { phaseNamesFromTemplateDefault, templatePhaseDefinitionsFromDefault } from "./template-phases";
 
 type Profile = Database["public"]["Tables"]["profiles"]["Row"];
@@ -38,9 +38,7 @@ function getDemoDashboardMetrics(): AdminDashboardMetrics {
       (total, project) => total + project.deliverables.filter((deliverable) => deliverable.status === "revision_requested").length,
       0
     ),
-    readyToActivate: demoProjects.filter(
-      (project) => project.activationState === "payment_confirmed" && project.status === "payment_confirmed"
-    ).length
+    readyToActivate: demoProjects.filter((project) => project.status === "payment_confirmed").length
   };
 }
 
@@ -182,7 +180,7 @@ export async function getClients(): Promise<DataState<Client[]>> {
 
   const { data, error } = await supabase
     .from("clients")
-    .select("id,name,primary_contact_email,status,projects(id,created_at,status,activation_state,archive_reason)")
+    .select("id,name,primary_contact_email,status,projects(id,created_at,status,activated_at,archive_reason)")
     .order("name");
 
   if (error) {
@@ -194,7 +192,7 @@ export async function getClients(): Promise<DataState<Client[]>> {
       const activeProject = [...(client.projects ?? [])]
         .filter(
           (project) =>
-            project.activation_state === "activated" &&
+            Boolean(project.activated_at) &&
             (["active", "paused"].includes(project.status) || (project.status === "archived" && project.archive_reason === "completed"))
         )
         .sort((a, b) => String(b.created_at).localeCompare(String(a.created_at)))[0];
@@ -254,7 +252,7 @@ export async function getAdminDashboardMetrics(): Promise<DataState<AdminDashboa
 
   const { data, error } = await supabase
     .from("projects")
-    .select("id,status,activation_state,deliverables(status)")
+    .select("id,status,deliverables(status)")
     .order("created_at", { ascending: false });
 
   if (error) {
@@ -277,9 +275,7 @@ export async function getAdminDashboardMetrics(): Promise<DataState<AdminDashboa
           total + (project.deliverables ?? []).filter((deliverable: any) => deliverable.status === "revision_requested").length,
         0
       ),
-      readyToActivate: projects.filter(
-        (project: any) => project.activation_state === "payment_confirmed" && project.status === "payment_confirmed"
-      ).length
+      readyToActivate: projects.filter((project: any) => project.status === "payment_confirmed").length
     },
     error: null
   };
@@ -289,13 +285,13 @@ export async function getPortalProjects(): Promise<DataState<Project[]>> {
   const supabase = await getClient();
 
   if (!supabase) {
-    return { data: demoProjects.filter((project) => project.activationState === "activated"), error: "Supabase environment is not configured." };
+    return { data: demoProjects.filter((project) => isProjectActivated(project)), error: "Supabase environment is not configured." };
   }
 
   const { data, error } = await supabase
     .from("projects")
     .select("*, clients(name, primary_contact_email), project_templates(name, slug, supports_calendar, responsibility_presets), deliverables(*)")
-    .eq("activation_state", "activated")
+    .not("activated_at", "is", null)
     .order("created_at", { ascending: false });
 
   if (error) {
@@ -404,16 +400,16 @@ export async function getRecentProjectLinks(area: "admin" | "portal", limit = 4)
   let projects: Project[];
 
   if (!supabase) {
-    projects = area === "admin" ? demoProjects : demoProjects.filter((project) => project.activationState === "activated");
+    projects = area === "admin" ? demoProjects : demoProjects.filter((project) => isProjectActivated(project));
   } else {
     let query = supabase
       .from("projects")
-      .select("id,name,status,activation_state,archive_reason,pre_activation_status,created_at,updated_at,deliverables(updated_at)")
+      .select("id,name,status,activated_at,archive_reason,created_at,updated_at,deliverables(updated_at)")
       .order("updated_at", { ascending: false })
       .limit(25);
 
     if (area === "portal") {
-      query = query.eq("activation_state", "activated");
+      query = query.not("activated_at", "is", null);
     }
 
     const { data, error } = await query;
@@ -426,7 +422,7 @@ export async function getRecentProjectLinks(area: "admin" | "portal", limit = 4)
       id: row.id,
       name: row.name,
       status: row.status,
-      activationState: row.activation_state,
+      activatedAt: row.activated_at,
       createdAt: row.created_at,
       updatedAt: row.updated_at,
       deliverables: (row.deliverables ?? []).map((deliverable: { updated_at: string }) => ({ updatedAt: deliverable.updated_at }))

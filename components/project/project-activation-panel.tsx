@@ -4,21 +4,18 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { ChevronDown } from "lucide-react";
 import { CardContent } from "@/components/ui/card";
+import { isProjectActivated } from "@/features/projects/state";
 import type { Project } from "@/types/domain";
 
 export function ProjectActivationPanel({ project }: { project: Project }) {
-  const proposalApproved = project.preActivationStatus === "proposal_approved" || project.activationState === "proposal_approved";
-  const paymentConfirmed = project.activationState === "payment_confirmed" || project.status === "payment_confirmed";
+  const proposalApproved = project.status === "proposal_approved";
+  const paymentConfirmed = project.status === "payment_confirmed";
   const canActivate = paymentConfirmed;
-  const isActive = project.activationState === "activated";
+  const isActive = isProjectActivated(project);
   const isSuspended = project.status === "paused" || project.status === "archived";
   const proposalLocked = paymentConfirmed || isActive || isSuspended || project.status === "complete";
   const primaryStatus = isActive ? "Portal active" : paymentConfirmed ? "Payment confirmed" : proposalApproved ? "Proposal approved" : "In proposal";
-  const proposalStatusValue = ["draft", "proposal_sent", "proposal_approved"].includes(project.preActivationStatus ?? "")
-    ? project.preActivationStatus
-    : proposalApproved
-      ? "proposal_approved"
-      : "draft";
+  const proposalStatusValue = ["draft", "proposal_sent", "proposal_approved"].includes(project.status) ? project.status : "draft";
 
   if (isActive) {
     return null;

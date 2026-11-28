@@ -1,9 +1,16 @@
 export type TeamRole = "owner" | "admin" | "member";
 export type ClientRole = "client_owner" | "client_collaborator";
-export type ProjectStatus = "draft" | "proposal_sent" | "payment_confirmed" | "active" | "paused" | "complete" | "archived";
+/** The single project lifecycle. `projects.status` is the source of truth. */
+export type ProjectStatus =
+  | "draft"
+  | "proposal_sent"
+  | "proposal_approved"
+  | "payment_confirmed"
+  | "active"
+  | "paused"
+  | "complete"
+  | "archived";
 export type ArchiveReason = "completed" | "cancelled" | "duplicate" | "expired";
-export type DealStatus = "draft" | "proposal_sent" | "proposal_approved" | "payment_pending" | "payment_confirmed";
-export type ActivationState = "internal_draft" | "proposal_approved" | "payment_confirmed" | "activated";
 export type PhaseStatus = "not_started" | "active" | "complete";
 export type DeliverableStatus =
   | "planned"
@@ -74,6 +81,8 @@ export type ResponsibilityItem = {
   title: string;
   owner: ResponsibilityOwner;
   notes?: string;
+  /** Optional named person, e.g. the contractor behind an External row. */
+  assigneeName?: string;
 };
 
 export type Client = {
@@ -105,8 +114,8 @@ export type Project = {
   summary: string;
   status: ProjectStatus;
   archiveReason?: ArchiveReason | null;
-  preActivationStatus?: DealStatus;
-  activationState: ActivationState;
+  /** Set when the client portal was first activated; stays set through pause/archive. */
+  activatedAt: string | null;
   currentPhase: string;
   templateName: string;
   templateSlug?: string | null;

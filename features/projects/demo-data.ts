@@ -72,7 +72,7 @@ export const projects: Project[] = [
     clientName: "Northline Studio",
     summary: "A one-time production package for launch assets, review, and final delivery links.",
     status: "active",
-    activationState: "activated",
+    activatedAt: "2026-04-20T09:00:00Z",
     currentPhase: "Production",
     templateName: "One time Content Production",
     templateSlug: "one-time-content-production",
@@ -189,7 +189,8 @@ export const projects: Project[] = [
     responsibilities: [
       { id: "responsibility-1", title: "Content planning", owner: "shared" },
       { id: "responsibility-2", title: "Shooting", owner: "agency" },
-      { id: "responsibility-3", title: "Publishing", owner: "client" }
+      { id: "responsibility-3", title: "Publishing", owner: "client", assigneeName: "Marta (social media)" },
+      { id: "responsibility-4", title: "Drone footage", owner: "external", assigneeName: "João (drone pilot)", notes: "Two flights on shoot day." }
     ]
   }
 ];

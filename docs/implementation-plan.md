@@ -100,7 +100,9 @@ The app uses one Supabase project for many agencies. Agency-owned tables carry o
 ## UX Polish Pass (polish/ux-refresh)
 
 - Server actions split into `features/projects/actions/*` and return results instead of redirecting; forms use `ActionForm` with toasts, pending states and friendly error messages.
-- One project lifecycle (Draft, Proposal sent, Approved, Paid, Active, Complete) is derived in `features/projects/state.ts` from `status`, `pre_activation_status` and `activation_state`. No schema change; the three columns are still written by the existing actions.
+- One project lifecycle (Draft, Proposal sent, Approved, Paid, Active, Complete) read from `projects.status` alone (`features/projects/state.ts`). Migration `202611280002_project_lifecycle_sync.sql` adds `proposal_approved` to `project_status`, backfills, and keeps `activation_state` / `pre_activation_status` as trigger-derived legacy columns for RLS policies and SQL functions. Writers that still set the legacy columns (e.g. the `feature/proposal-activation` branch) are mapped back onto `status`.
+- Responsibilities have an optional `assignee_name` (named contractor or contact).
+- Template builder: insert or create phases directly from the + slots, compact library, optional deliverable/responsibility suggestions; templates can be duplicated and custom ones edited.
 - Project pages use a header with the lifecycle stepper, next-step button and headline numbers, plus a sticky section bar. The separate Completion section was folded into the header.
 - Responsibilities are grouped by owner, read-only until clicked, with presets resolved from the template (stored presets first, then built-in suggestions by template slug).
 - Deliverable cards show one next-step action per state, a menu for the rest, and an activity history. Creation uses a single starting status instead of a separate "delivery state".
@@ -110,8 +112,7 @@ The app uses one Supabase project for many agencies. Agency-owned tables carry o
 
 ## Later
 
-- Collapse `status`, `pre_activation_status` and `activation_state` into one lifecycle column with a migration once the derived lifecycle has proven itself.
-- Optional named assignee for External/Shared responsibilities (needs a column).
+- Point RLS policies and SQL functions at `status` / `activated_at`, then drop `activation_state` and `pre_activation_status` and the sync trigger.
 
 - Proposal token approval page.
 - Email provider integration for notification events.

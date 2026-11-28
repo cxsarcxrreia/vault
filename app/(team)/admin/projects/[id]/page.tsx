@@ -14,6 +14,7 @@ import { FormMessage } from "@/components/shared/form-message";
 import { SetupRequired } from "@/components/shared/setup-required";
 import { getDocumentPhaseOrderForProjectPhases, normalizeDocumentPhaseKey } from "@/features/documents/phases";
 import { getProjectDetail, getProjectTemplates } from "@/features/projects/queries";
+import { isProjectActivated } from "@/features/projects/state";
 
 type ProjectPageProps = {
   params: Promise<{ id: string }>;
@@ -67,7 +68,7 @@ export default async function AdminProjectPage({ params, searchParams }: Project
       />
 
       <div className="space-y-12">
-        {project.activationState !== "activated" ? <ProjectActivationPanel project={project} /> : null}
+        {!isProjectActivated(project) && project.status !== "archived" ? <ProjectActivationPanel project={project} /> : null}
 
         <ContentSection
           id="timeline"
