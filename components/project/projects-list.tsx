@@ -7,7 +7,8 @@ import { deleteDraftProject } from "@/features/projects/actions/lifecycle";
 import { getProjectHealth } from "@/features/projects/health";
 import { formatArchiveReason, getMainProjectState, getProjectStateTone } from "@/features/projects/state";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
+import { HealthBadge } from "@/components/project/health-badge";
+import { ConfirmSubmitButton } from "@/components/shared/confirm-submit-button";
 import { Card, CardContent } from "@/components/ui/card";
 import { cn } from "@/lib/utils/cn";
 import type { Deliverable, Project } from "@/types/domain";
@@ -174,31 +175,26 @@ function ProjectRow({ project, mode }: { project: Project; mode: "admin" | "clie
               </p>
             </div>
           </Link>
-          <details className="group">
-            <summary className="inline-flex cursor-pointer list-none items-center [&::-webkit-details-marker]:hidden">
-              <span
-                className={cn(
-                  "inline-flex items-center rounded-full border px-2.5 py-1 text-[11px] font-semibold leading-none transition-colors",
-                  health.tone === "active" && "border-emerald-200 bg-emerald-50 text-emerald-700 hover:bg-emerald-100",
-                  health.tone === "warning" && "border-amber-200 bg-amber-50 text-amber-800 hover:bg-amber-100",
-                  health.tone === "danger" && "border-red-200 bg-red-50 text-red-700 hover:bg-red-100"
-                )}
-              >
-                {health.label}
-              </span>
-            </summary>
-            <div className="mt-3 grid gap-2 sm:grid-cols-3">
-              {insights.map((insight) => (
-                <ProjectInsight key={insight.label} label={insight.label} value={insight.value} tone={insight.tone} />
-              ))}
-            </div>
-          </details>
+          {mode === "admin" ? <HealthBadge health={health} /> : null}
+          <div className="grid gap-2 sm:grid-cols-3">
+            {insights.map((insight) => (
+              <ProjectInsight key={insight.label} label={insight.label} value={insight.value} tone={insight.tone} />
+            ))}
+          </div>
         </div>
         <div className="flex w-full shrink-0 flex-wrap items-center gap-2 sm:w-auto sm:justify-end">
           {canDelete ? (
             <ActionForm action={deleteDraftProject}>
               <input type="hidden" name="projectId" value={project.id} />
-              <Button type="submit" variant="danger">Delete</Button>
+              <ConfirmSubmitButton
+                triggerLabel="Delete draft"
+                title={`Delete "${project.name}"?`}
+                description="This permanently removes the draft, its timeline and responsibilities. This can't be undone."
+                confirmLabel="Delete"
+                triggerVariant="ghost"
+                confirmVariant="danger"
+                className="h-8 px-3 text-xs text-red-700 hover:bg-red-50"
+              />
             </ActionForm>
           ) : null}
           <Badge tone={getProjectStateTone(project.status)}>{getMainProjectState(project)}</Badge>

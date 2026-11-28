@@ -1,20 +1,20 @@
 import { ContentSection } from "@/components/layout/content-section";
-import { AppWorkspace, WorkspaceHeader } from "@/components/layout/app-workspace";
+import { AppWorkspace } from "@/components/layout/app-workspace";
 import { DeliverableApprovalCount } from "@/components/deliverables/deliverable-approval-count";
 import { DeliverableForm } from "@/components/deliverables/deliverable-form";
 import { DeliverablesList } from "@/components/deliverables/deliverables-list";
 import { DocumentList } from "@/components/documents/document-list";
 import { ProjectActivationPanel } from "@/components/project/project-activation-panel";
-import { ProjectCompletionSummary } from "@/components/project/project-completion-summary";
+import { ProjectHeader } from "@/components/project/project-header";
 import { ProjectManageMenu } from "@/components/project/project-manage-menu";
+import { ProjectSectionNav } from "@/components/project/project-section-nav";
 import { RecentAdminProjectTracker } from "@/components/project/recent-project-tracker";
-import { ProjectSummary } from "@/components/project/project-summary";
 import { MacroTimeline, MacroTimelineViewToggle, type MacroTimelineDisplayMode } from "@/components/project/timeline";
 import { ResponsibilityList } from "@/components/responsibilities/responsibility-list";
 import { FormMessage } from "@/components/shared/form-message";
 import { SetupRequired } from "@/components/shared/setup-required";
 import { getDocumentPhaseOrderForProjectPhases, normalizeDocumentPhaseKey } from "@/features/documents/phases";
-import { getProjectDetail } from "@/features/projects/queries";
+import { getProjectDetail, getProjectTemplates } from "@/features/projects/queries";
 import { getMainProjectState } from "@/features/projects/state";
 
 type ProjectPageProps = {
@@ -22,88 +22,67 @@ type ProjectPageProps = {
   searchParams?: Promise<Record<string, string | string[] | undefined>>;
 };
 
-const sectionUpdates: Record<string, string[]> = {
-  activation: ["deal-status", "payment-confirmed", "activated", "client-access-synced"],
-  timeline: ["timeline-started", "timeline-completed", "timeline-reset", "timeline-status-updated"],
-  deliverables: [
-    "deliverable-created",
-    "deliverable-deleted",
-    "deliverable-link-updated",
-    "deliverable-date-updated",
-    "deliverable-state-updated",
-    "deliverable-status-updated",
-    "manual-revision-logged",
-    "deliverable-resubmitted",
-    "approved-on-behalf",
-    "approval-undone"
-  ],
-  documents: ["document-added", "document-deleted"],
-  responsibilities: ["responsibility-added", "responsibility-updated", "responsibility-deleted"],
-  projectState: ["paused", "resumed", "archived", "restored"]
-};
-
-function getUpdateMessage(updated: string | null) {
-  return updated ? `Updated: ${updated.replaceAll("-", " ")}` : null;
-}
-
-function matchesSectionUpdate(updated: string | null, section: keyof typeof sectionUpdates) {
-  return updated ? sectionUpdates[section].includes(updated) : false;
-}
-
 export default async function AdminProjectPage({ params, searchParams }: ProjectPageProps) {
   const { id } = await params;
   const query = searchParams ? await searchParams : {};
-  const error = typeof query.error === "string" ? query.error : null;
-  const updated = typeof query.updated === "string" ? query.updated : null;
-  const created = typeof query.created === "string" ? query.created : null;
   const commentsFocusId = typeof query.comments === "string" ? query.comments : null;
-  const shouldOpenDeliverableComments =
-    updated === "manual-revision-logged" ||
-    updated === "deliverable-resubmitted" ||
-    updated === "approval-undone";
   const timelineView: MacroTimelineDisplayMode = query.timeline === "cards" ? "cards" : "nodes";
   const selectedDocumentPhase = normalizeDocumentPhaseKey(typeof query.phase === "string" ? query.phase : null);
-  const result = await getProjectDetail(id);
+  const [result, templatesResult] = await Promise.all([getProjectDetail(id), getProjectTemplates()]);
   const project = result.data;
-  const basePath = project ? `/admin/projects/${project.id}` : `/admin/projects/${id}`;
-  const updateMessage = getUpdateMessage(updated);
-  const hasMappedSectionUpdate = updated ? Object.values(sectionUpdates).some((values) => values.includes(updated)) : false;
-  const documentPhaseOrder = project ? getDocumentPhaseOrderForProjectPhases(project.phases) : [];
+
+  if (!project) {
+    return (
+      <AppWorkspace width="wide">
+        {result.setupRequired ? <SetupRequired message={result.error} /> : null}
+        <FormMessage type="error">{result.error ?? "Project not found."}</FormMessage>
+      </AppWorkspace>
+    );
+  }
+
+  const basePath = `/admin/projects/${project.id}`;
+  const documentPhaseOrder = getDocumentPhaseOrderForProjectPhases(project.phases);
+  const isArchived = project.status === "archived";
+  const typeSuggestions =
+    templatesResult.data.find((template) => template.slug === project.templateSlug)?.deliverableTypeSuggestions ?? [];
+  const revisionsToDo = project.deliverables.filter((deliverable) => deliverable.status === "revision_requested").length;
 
   return (
     <AppWorkspace width="wide">
-      <WorkspaceHeader
-        label="Team project"
-        title={project?.name ?? "Project"}
-        meta={project ? `${project.clientName} / ${project.currentPhase}` : "Project operations"}
+      <RecentAdminProjectTracker
+        project={{
+          id: project.id,
+          name: project.name,
+          state: getMainProjectState(project),
+          organizationId: project.organizationId
+        }}
       />
-      <div className="space-y-8">
-        {error ? <FormMessage type="error">{error}</FormMessage> : null}
-        {updated && !hasMappedSectionUpdate ? <FormMessage type="success" autoDismissMs={5000}>{updateMessage}</FormMessage> : null}
-        {created ? <FormMessage type="success" autoDismissMs={5000}>Draft project created.</FormMessage> : null}
-        {result.setupRequired ? <SetupRequired message={result.error} /> : null}
-        {!project ? (
-          <FormMessage type="error">{result.error ?? "Project not found."}</FormMessage>
-        ) : (
-          <>
-        <RecentAdminProjectTracker
-          project={{
-            id: project.id,
-            name: project.name,
-            state: getMainProjectState(project),
-            organizationId: project.organizationId
-          }}
-        />
-        <div id="project-summary" className="scroll-mt-6">
-          <ProjectSummary project={project} actions={<ProjectManageMenu project={project} />} />
-        </div>
-        {matchesSectionUpdate(updated, "projectState") ? <FormMessage type="success" autoDismissMs={5000}>{updateMessage}</FormMessage> : null}
-        {matchesSectionUpdate(updated, "activation") ? <FormMessage type="success" autoDismissMs={5000}>{updateMessage}</FormMessage> : null}
+      {result.setupRequired ? <SetupRequired message={result.error} /> : null}
+
+      <ProjectHeader project={project} mode="admin" actions={<ProjectManageMenu project={project} />} />
+
+      <ProjectSectionNav
+        sections={[
+          { id: "overview", label: "Overview" },
+          { id: "timeline", label: "Timeline" },
+          {
+            id: "deliverables",
+            label: "Deliverables",
+            count: revisionsToDo || project.deliverables.length,
+            attention: revisionsToDo > 0
+          },
+          { id: "documents", label: "Documents", count: project.documents.length },
+          { id: "responsibilities", label: "Who does what", count: project.responsibilities.length }
+        ]}
+      />
+
+      <div className="space-y-12">
         {project.activationState !== "activated" ? <ProjectActivationPanel project={project} /> : null}
-        {matchesSectionUpdate(updated, "timeline") ? <FormMessage type="success" autoDismissMs={5000}>{updateMessage}</FormMessage> : null}
+
         <ContentSection
-          title="Macro timeline"
-          description="Timeline stays high level. Approval and revision loops live inside deliverables."
+          id="timeline"
+          title="Timeline"
+          description="The big-picture phases. Reviews and revisions happen inside each deliverable."
           actions={
             <MacroTimelineViewToggle
               basePath={basePath}
@@ -119,10 +98,11 @@ export default async function AdminProjectPage({ params, searchParams }: Project
             basePath={basePath}
             displayMode={timelineView}
             isProjectPaused={project.status === "paused"}
-            mode={project.status === "archived" ? "readonly" : "admin"}
+            mode={isArchived ? "readonly" : "admin"}
             selectedPhaseKey={selectedDocumentPhase}
           />
         </ContentSection>
+
         <ContentSection
           id="deliverables"
           title={
@@ -131,53 +111,45 @@ export default async function AdminProjectPage({ params, searchParams }: Project
               <DeliverableApprovalCount deliverables={project.deliverables} />
             </span>
           }
-          description="This is the operational center for review, approval, and revision state."
+          description="Where review, approval and revisions happen."
         >
-          {matchesSectionUpdate(updated, "deliverables") ? <FormMessage type="success" autoDismissMs={5000}>{updateMessage}</FormMessage> : null}
-          {project.status === "archived" ? (
-            <FormMessage type="info">Archived projects are read-only. Restore this project before adding new deliverables.</FormMessage>
+          {isArchived ? (
+            <FormMessage type="info">This project is archived and read-only. Restore it to add deliverables.</FormMessage>
           ) : (
-            <DeliverableForm projectId={project.id} />
+            <DeliverableForm projectId={project.id} typeSuggestions={typeSuggestions} />
           )}
           <DeliverablesList
             deliverables={project.deliverables}
             projectId={project.id}
-            mode={project.status === "archived" ? "readonly" : "admin"}
-            commentsDefaultOpen={shouldOpenDeliverableComments}
+            mode={isArchived ? "readonly" : "admin"}
             commentsFocusId={commentsFocusId}
           />
         </ContentSection>
-        <ContentSection id="documents" title="Documents" description="Documents are lightweight metadata records with external links, grouped by project phase.">
-          {matchesSectionUpdate(updated, "documents") ? <FormMessage type="success" autoDismissMs={5000}>{updateMessage}</FormMessage> : null}
+
+        <ContentSection id="documents" title="Documents" description="Links to proposals, contracts and references, grouped by phase.">
           <DocumentList
             documents={project.documents}
             projectId={project.id}
-            mode={project.status === "archived" ? "readonly" : "admin"}
+            mode={isArchived ? "readonly" : "admin"}
             activePhaseKey={selectedDocumentPhase}
             phaseOrder={documentPhaseOrder}
             basePath={basePath}
             timelineView={timelineView}
           />
         </ContentSection>
-        <ContentSection id="responsibilities" title="Responsibilities" description="Clarifies what the agency owns, what the client owns, and what is shared.">
-          {matchesSectionUpdate(updated, "responsibilities") ? <FormMessage type="success" autoDismissMs={5000}>{updateMessage}</FormMessage> : null}
-          {!project.responsibilities.length ? (
-            <FormMessage type="warning">
-              Responsibility matrix needs to be completed before the client has clear ownership visibility.
-            </FormMessage>
-          ) : null}
+
+        <ContentSection
+          id="responsibilities"
+          title="Who does what"
+          description="What the agency owns, what the client owns, and what's shared. The client sees this too."
+        >
           <ResponsibilityList
             items={project.responsibilities}
             projectId={project.id}
             presets={project.responsibilityPresets}
-            mode={project.status === "archived" ? "readonly" : "admin"}
+            mode={isArchived ? "readonly" : "admin"}
           />
         </ContentSection>
-        <ContentSection id="project-completion" title="Completion" description="Final handoff status across approvals and shared documents.">
-          <ProjectCompletionSummary project={project} />
-        </ContentSection>
-          </>
-        )}
       </div>
     </AppWorkspace>
   );

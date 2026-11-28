@@ -2,7 +2,8 @@ import { ActionForm } from "@/components/shared/action-form";
 import { activateProject, confirmPayment, syncClientPortalAccess, updateDealStatus } from "@/features/projects/actions/lifecycle";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader } from "@/components/ui/card";
+import { ChevronDown } from "lucide-react";
+import { CardContent } from "@/components/ui/card";
 import type { Project } from "@/types/domain";
 
 export function ProjectActivationPanel({ project }: { project: Project }) {
@@ -24,19 +25,18 @@ export function ProjectActivationPanel({ project }: { project: Project }) {
   }
 
   return (
-    <Card className="rounded-2xl border-neutral-200 shadow-none">
-      <CardHeader>
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div>
-            <h2 className="font-semibold">Activation flow</h2>
-            <p className="mt-1 text-sm text-muted-foreground">Move from proposal approval to payment confirmation, then open the portal.</p>
-          </div>
-          <div className="flex flex-wrap gap-2">
-            <Badge tone={isActive ? "active" : paymentConfirmed || proposalApproved ? "waiting" : "neutral"}>{primaryStatus}</Badge>
-          </div>
-        </div>
-      </CardHeader>
-      <CardContent className="grid items-stretch gap-4 lg:grid-cols-4">
+    <details className="group rounded-2xl border border-neutral-200 bg-white">
+      <summary className="flex cursor-pointer list-none items-center justify-between gap-3 rounded-2xl px-4 py-3 transition-colors hover:bg-neutral-50 [&::-webkit-details-marker]:hidden">
+        <span>
+          <span className="block text-sm font-semibold text-neutral-900">Activation options</span>
+          <span className="block text-xs text-neutral-500">Change the proposal status or jump a step. The usual next step is in the header above.</span>
+        </span>
+        <span className="flex items-center gap-2">
+          <Badge tone={isActive ? "active" : paymentConfirmed || proposalApproved ? "waiting" : "neutral"}>{primaryStatus}</Badge>
+          <ChevronDown className="size-4 text-neutral-400 transition-transform group-open:rotate-180" aria-hidden="true" />
+        </span>
+      </summary>
+      <CardContent className="grid items-stretch gap-4 border-t border-neutral-100 lg:grid-cols-4">
         <ActionForm action={updateDealStatus} className="flex h-full flex-col gap-3">
           <input type="hidden" name="projectId" value={project.id} />
           <label className="space-y-2">
@@ -70,6 +70,6 @@ export function ProjectActivationPanel({ project }: { project: Project }) {
           <Button type="submit" variant="outline" disabled={!isActive || isSuspended} className="mt-auto w-fit">Sync client access</Button>
         </ActionForm>
       </CardContent>
-    </Card>
+    </details>
   );
 }
