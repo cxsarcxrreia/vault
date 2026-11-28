@@ -42,7 +42,16 @@ function TemplateRow({ template }: { template: ProjectTemplate }) {
           <ol className="flex flex-wrap items-center gap-x-1 gap-y-1 text-[12px] text-neutral-600" aria-label="Phases">
             {template.phaseDefinitions.map((phase, index) => (
               <li key={phase.phaseKey} className="flex items-center gap-1">
-                <span className="rounded-md bg-neutral-100 px-1.5 py-0.5">{phase.name}</span>
+                {/* Alternate gray / soft blue (the app's sky accent) so neighbouring phases are easy to tell apart. */}
+                <span
+                  className={
+                    index % 2 === 0
+                      ? "rounded-md border border-neutral-200 bg-neutral-100 px-1.5 py-0.5 text-neutral-700"
+                      : "rounded-md border border-sky-200 bg-sky-50 px-1.5 py-0.5 text-sky-800"
+                  }
+                >
+                  {phase.name}
+                </span>
                 {index < template.phaseDefinitions.length - 1 ? <span className="text-neutral-300" aria-hidden="true">→</span> : null}
               </li>
             ))}
