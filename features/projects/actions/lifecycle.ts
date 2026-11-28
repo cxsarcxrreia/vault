@@ -32,7 +32,13 @@ const draftProjectSchema = z.object({
   summary: z.string().max(1000).optional(),
   serviceType: z.string().max(120).optional(),
   startsOn: z.string().optional(),
-  endsOn: z.string().optional()
+  endsOn: z.string().optional(),
+  budget: z
+    .string()
+    .trim()
+    .optional()
+    .transform((value) => (value ? Number(value.replace(",", ".")) : null))
+    .refine((value) => value === null || (Number.isFinite(value) && value >= 0))
 });
 
 const archiveProjectSchema = z.object({
@@ -112,7 +118,8 @@ export async function createDraftProject(formData: FormData): Promise<ActionResu
         summary: formData.get("summary"),
         serviceType: formData.get("serviceType"),
         startsOn: formData.get("startsOn"),
-        endsOn: formData.get("endsOn")
+        endsOn: formData.get("endsOn"),
+        budget: String(formData.get("budget") ?? "")
       },
       "Check the project name, client name and client email."
     );
@@ -151,6 +158,7 @@ export async function createDraftProject(formData: FormData): Promise<ActionResu
         service_type: data.serviceType || null,
         starts_on: data.startsOn || null,
         ends_on: data.endsOn || null,
+        budget: data.budget,
         status: "draft",
         current_phase_key: phaseRows[0]?.phase_key ?? "onboarding",
         created_by: user.id
@@ -268,6 +276,12 @@ export async function activateProject(formData: FormData): Promise<ActionResult>
 
     if (project.status !== "payment_confirmed") {
       throw new ActionError("Confirm payment before activating the client portal.");
+    }
+
+    const { data: client } = await supabase.from("clients").select("primary_contact_email").eq("id", project.client_id).maybeSingle();
+
+    if (!client?.primary_contact_email) {
+      throw new ActionError("Add the client's email before activating the portal, so they can sign in.");
     }
 
     const { data: firstPhase } = await supabase

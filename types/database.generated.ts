@@ -200,7 +200,7 @@ export type Database = {
           name: string
           notes: string | null
           organization_id: string
-          primary_contact_email: string
+          primary_contact_email: string | null
           status: Database["public"]["Enums"]["client_status"]
           updated_at: string
         }
@@ -210,7 +210,7 @@ export type Database = {
           name: string
           notes?: string | null
           organization_id: string
-          primary_contact_email: string
+          primary_contact_email?: string | null
           status?: Database["public"]["Enums"]["client_status"]
           updated_at?: string
         }
@@ -599,6 +599,7 @@ export type Database = {
       }
       organizations: {
         Row: {
+          revenue_goals: Json
           created_at: string
           id: string
           name: string
@@ -608,6 +609,7 @@ export type Database = {
           updated_at: string
         }
         Insert: {
+          revenue_goals?: Json
           created_at?: string
           id?: string
           name: string
@@ -617,6 +619,7 @@ export type Database = {
           updated_at?: string
         }
         Update: {
+          revenue_goals?: Json
           created_at?: string
           id?: string
           name?: string
@@ -780,6 +783,7 @@ export type Database = {
       }
       projects: {
         Row: {
+          budget: number | null
           activated_at: string | null
           activation_state: Database["public"]["Enums"]["activation_state"]
           archive_reason: Database["public"]["Enums"]["archive_reason"] | null
@@ -804,6 +808,7 @@ export type Database = {
           updated_at: string
         }
         Insert: {
+          budget?: number | null
           activated_at?: string | null
           activation_state?: Database["public"]["Enums"]["activation_state"]
           archive_reason?: Database["public"]["Enums"]["archive_reason"] | null
@@ -828,6 +833,7 @@ export type Database = {
           updated_at?: string
         }
         Update: {
+          budget?: number | null
           activated_at?: string | null
           activation_state?: Database["public"]["Enums"]["activation_state"]
           archive_reason?: Database["public"]["Enums"]["archive_reason"] | null
@@ -935,6 +941,54 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      work_entries: {
+        Row: {
+          amount: number
+          area: string
+          client_id: string | null
+          created_at: string
+          created_by: string | null
+          description: string
+          entry_date: string
+          external_ref: string | null
+          id: string
+          organization_id: string
+          paid: boolean
+          project_id: string | null
+          updated_at: string
+        }
+        Insert: {
+          amount: number
+          area?: string
+          client_id?: string | null
+          created_at?: string
+          created_by?: string | null
+          description: string
+          entry_date: string
+          external_ref?: string | null
+          id?: string
+          organization_id: string
+          paid?: boolean
+          project_id?: string | null
+          updated_at?: string
+        }
+        Update: {
+          amount?: number
+          area?: string
+          client_id?: string | null
+          created_at?: string
+          created_by?: string | null
+          description?: string
+          entry_date?: string
+          external_ref?: string | null
+          id?: string
+          organization_id?: string
+          paid?: boolean
+          project_id?: string | null
+          updated_at?: string
+        }
+        Relationships: []
       }
     }
     Views: {

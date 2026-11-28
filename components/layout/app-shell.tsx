@@ -1,7 +1,9 @@
 "use client";
 
 import {
+  ChartColumn,
   CreditCard,
+  Receipt,
   FolderKanban,
   LayoutDashboard,
   LogOut,
@@ -43,6 +45,14 @@ function isNavItemActive(pathname: string, href: string) {
 function NavIcon({ item }: { item: NavItem }) {
   if (item.href === "/admin") {
     return <LayoutDashboard className="size-4 shrink-0" strokeWidth={1.8} aria-hidden="true" />;
+  }
+
+  if (item.href.includes("insights")) {
+    return <ChartColumn className="size-4 shrink-0" strokeWidth={1.8} aria-hidden="true" />;
+  }
+
+  if (item.href.includes("entries")) {
+    return <Receipt className="size-4 shrink-0" strokeWidth={1.8} aria-hidden="true" />;
   }
 
   if (item.href.includes("clients")) {

@@ -20,7 +20,7 @@ export default async function ClientsPage() {
               <li key={client.id} className="relative flex items-center justify-between gap-3 px-4 py-3 transition-colors hover:bg-neutral-50">
                 <Link href={`/admin/clients/${client.id}`} className="min-w-0 flex-1 after:absolute after:inset-0 after:content-['']">
                   <p className="truncate text-sm font-medium text-neutral-900">{client.name}</p>
-                  <p className="truncate text-xs text-neutral-500">{client.primaryContactEmail}</p>
+                  <p className="truncate text-xs text-neutral-500">{client.primaryContactEmail ?? "No email yet"}</p>
                 </Link>
                 <div className="relative z-10 flex shrink-0 items-center gap-3">
                   {client.activeProjectId ? (

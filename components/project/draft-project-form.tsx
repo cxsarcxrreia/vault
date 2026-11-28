@@ -71,6 +71,7 @@ export function DraftProjectForm({
   const [serviceType, setServiceType] = useState("");
   const [startsOn, setStartsOn] = useState("");
   const [endsOn, setEndsOn] = useState("");
+  const [budget, setBudget] = useState("");
   const [summary, setSummary] = useState("");
   const [includeResponsibilities, setIncludeResponsibilities] = useState(false);
   const [responsibilityRows, setResponsibilityRows] = useState<DraftResponsibilityRow[]>(() => getDefaultResponsibilityRows());
@@ -330,6 +331,17 @@ export function DraftProjectForm({
                 />
               </label>
             </div>
+            <label className="space-y-2">
+              <span className="text-sm font-medium">Budget (€, optional)</span>
+              <input
+                name="budget"
+                inputMode="decimal"
+                value={budget}
+                onChange={(event) => setBudget(event.target.value)}
+                placeholder="e.g. 2400"
+                className="h-10 w-full rounded-md border bg-background px-3 text-sm"
+              />
+            </label>
             <label className="space-y-2 md:col-span-2">
               <span className="text-sm font-medium">Summary</span>
               <textarea

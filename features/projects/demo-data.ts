@@ -73,6 +73,8 @@ export const projects: Project[] = [
     summary: "A one-time production package for launch assets, review, and final delivery links.",
     status: "active",
     activatedAt: "2026-04-20T09:00:00Z",
+    budget: 2400,
+    clientId: "client-sample",
     currentPhase: "Production",
     templateName: "One time Content Production",
     templateSlug: "one-time-content-production",

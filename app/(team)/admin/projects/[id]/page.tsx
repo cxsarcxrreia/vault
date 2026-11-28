@@ -14,6 +14,11 @@ import { FormMessage } from "@/components/shared/form-message";
 import { SetupRequired } from "@/components/shared/setup-required";
 import { getDocumentPhaseOrderForProjectPhases, normalizeDocumentPhaseKey } from "@/features/documents/phases";
 import { getProjectDetail, getProjectTemplates } from "@/features/projects/queries";
+import { EntriesTable } from "@/components/finance/entries-table";
+import { EntryForm } from "@/components/finance/entry-form";
+import { ProjectBudget } from "@/components/finance/project-budget";
+import { getEntryOptions } from "@/features/finance/options";
+import { getWorkEntries } from "@/features/finance/queries";
 import { isProjectActivated } from "@/features/projects/state";
 
 type ProjectPageProps = {
@@ -27,7 +32,12 @@ export default async function AdminProjectPage({ params, searchParams }: Project
   const commentsFocusId = typeof query.comments === "string" ? query.comments : null;
   const timelineView: MacroTimelineDisplayMode = query.timeline === "cards" ? "cards" : "nodes";
   const selectedDocumentPhase = normalizeDocumentPhaseKey(typeof query.phase === "string" ? query.phase : null);
-  const [result, templatesResult] = await Promise.all([getProjectDetail(id), getProjectTemplates()]);
+  const [result, templatesResult, entriesResult, options] = await Promise.all([
+    getProjectDetail(id),
+    getProjectTemplates(),
+    getWorkEntries({ projectId: id }),
+    getEntryOptions()
+  ]);
   const project = result.data;
 
   if (!project) {
@@ -55,6 +65,7 @@ export default async function AdminProjectPage({ params, searchParams }: Project
       <ProjectSectionNav
         sections={[
           { id: "overview", label: "Overview" },
+          { id: "budget", label: "Budget", count: entriesResult.data.length || undefined },
           { id: "timeline", label: "Timeline" },
           {
             id: "deliverables",
@@ -69,6 +80,24 @@ export default async function AdminProjectPage({ params, searchParams }: Project
 
       <div className="space-y-12">
         {!isProjectActivated(project) && project.status !== "archived" ? <ProjectActivationPanel project={project} /> : null}
+
+        <ContentSection id="budget" title="Budget & income" description="What's agreed, what's invoiced and paid, and when it lands. Team only.">
+          <ProjectBudget project={project} entries={entriesResult.data} editable={!isArchived} />
+          {!isArchived ? (
+            <details className="smooth-details group rounded-2xl border border-dashed border-neutral-300 bg-white open:border-solid open:border-neutral-200">
+              <summary className="flex cursor-pointer list-none items-center gap-2 rounded-2xl px-4 py-3 text-sm font-semibold hover:bg-neutral-50 [&::-webkit-details-marker]:hidden">
+                <span className="flex size-6 items-center justify-center rounded-full border bg-neutral-50 text-neutral-500 transition-transform group-open:rotate-45">+</span>
+                Add income to this project
+              </summary>
+              <div className="border-t border-neutral-100 p-4">
+                <EntryForm clients={options.clients} projects={options.projects} fixed={{ clientId: project.clientId ?? null, projectId: project.id }} />
+              </div>
+            </details>
+          ) : null}
+          {entriesResult.data.length ? (
+            <EntriesTable entries={entriesResult.data} clients={options.clients} projects={options.projects} hideClientColumn />
+          ) : null}
+        </ContentSection>
 
         <ContentSection
           id="timeline"
