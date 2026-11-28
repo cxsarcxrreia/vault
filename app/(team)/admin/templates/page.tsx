@@ -92,7 +92,7 @@ function TemplateRow({ template }: { template: ProjectTemplate }) {
       </div>
 
       {hasDetails ? (
-        <details className="group border-t border-neutral-100">
+        <details className="smooth-details group border-t border-neutral-100">
           <summary className="flex cursor-pointer list-none items-center gap-1.5 px-4 py-2 text-[12px] text-neutral-500 hover:text-neutral-900 [&::-webkit-details-marker]:hidden">
             <ChevronDown className="size-3.5 transition-transform group-open:rotate-180" aria-hidden="true" />
             Suggestions

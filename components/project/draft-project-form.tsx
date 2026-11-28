@@ -210,7 +210,7 @@ export function DraftProjectForm({
   return (
     <details
       ref={detailsRef}
-      className="group rounded-xl border border-dashed bg-background transition-colors open:border-solid open:bg-card"
+      className="smooth-details group rounded-xl border border-dashed bg-background transition-colors open:border-solid open:bg-card"
     >
       <summary className="flex cursor-pointer list-none items-center gap-3 rounded-xl px-4 py-4 transition-colors hover:bg-muted/50 [&::-webkit-details-marker]:hidden">
         <span className="flex size-8 shrink-0 items-center justify-center rounded-full border bg-muted text-muted-foreground transition-colors group-open:bg-primary group-open:text-primary-foreground">
@@ -359,7 +359,8 @@ export function DraftProjectForm({
                   className="size-4 shrink-0 rounded border"
                 />
               </label>
-              {includeResponsibilities ? (
+              <div className="smooth-collapse" data-open={includeResponsibilities} inert={!includeResponsibilities}>
+                <div>
                 <div className="space-y-1.5 border-t border-neutral-100 p-3">
                   {responsibilityRows.map((row, index) => (
                     <div key={index} className="flex flex-wrap items-center gap-1.5 sm:flex-nowrap">
@@ -415,7 +416,8 @@ export function DraftProjectForm({
                     Add row
                   </button>
                 </div>
-              ) : null}
+                </div>
+              </div>
             </div>
             <div className="md:col-span-2">
               <SubmitButton pendingLabel="Creating draft…">

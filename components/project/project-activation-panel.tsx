@@ -22,7 +22,7 @@ export function ProjectActivationPanel({ project }: { project: Project }) {
   }
 
   return (
-    <details className="group rounded-2xl border border-neutral-200 bg-white">
+    <details className="smooth-details group rounded-2xl border border-neutral-200 bg-white">
       <summary className="flex cursor-pointer list-none items-center justify-between gap-3 rounded-2xl px-4 py-3 transition-colors hover:bg-neutral-50 [&::-webkit-details-marker]:hidden">
         <span>
           <span className="block text-sm font-semibold text-neutral-900">Activation options</span>

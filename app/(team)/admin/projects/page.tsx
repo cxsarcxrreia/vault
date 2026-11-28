@@ -41,7 +41,7 @@ export default async function ProjectsPage({ searchParams }: ProjectsPageProps) 
         ) : (
           <DraftProjectForm templates={templatesResult.data} planUsage={planUsageResult.data ?? undefined} />
         )}
-        <details className="group rounded-2xl border border-neutral-200 bg-white">
+        <details className="smooth-details group rounded-2xl border border-neutral-200 bg-white">
           <summary className="flex cursor-pointer list-none items-center justify-between gap-3 rounded-2xl px-4 py-3 transition-colors hover:bg-neutral-50 [&::-webkit-details-marker]:hidden">
             <span className="flex items-center gap-2 text-sm font-semibold text-neutral-900">
               <ChevronRight className="size-4 text-neutral-400 transition-transform group-open:rotate-90" aria-hidden="true" />

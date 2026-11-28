@@ -11,7 +11,7 @@ export function DeliverableForm({ projectId, typeSuggestions = [] }: { projectId
   const detailsRef = useRef<HTMLDetailsElement>(null);
 
   return (
-    <details ref={detailsRef} className="group rounded-2xl border border-dashed border-neutral-300 bg-white transition-colors open:border-solid open:border-neutral-200">
+    <details ref={detailsRef} className="smooth-details group rounded-2xl border border-dashed border-neutral-300 bg-white transition-colors open:border-solid open:border-neutral-200">
       <summary className="flex cursor-pointer list-none items-center gap-3 rounded-2xl px-4 py-3 transition-colors hover:bg-neutral-50 [&::-webkit-details-marker]:hidden">
         <span className="flex size-7 shrink-0 items-center justify-center rounded-full border bg-neutral-50 text-neutral-500 transition-colors group-open:bg-neutral-900 group-open:text-white">
           <Plus className="size-4 transition-transform group-open:rotate-45" aria-hidden="true" />

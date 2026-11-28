@@ -198,7 +198,7 @@ export function DocumentList({
         )}
 
         {canManage ? (
-          <details className="group rounded-xl border border-dashed bg-background transition-colors open:border-solid open:bg-card">
+          <details className="smooth-details group rounded-xl border border-dashed bg-background transition-colors open:border-solid open:bg-card">
             <summary className="flex cursor-pointer list-none items-center gap-3 rounded-xl px-4 py-4 transition-colors hover:bg-muted/50 [&::-webkit-details-marker]:hidden">
               <span className="flex size-8 shrink-0 items-center justify-center rounded-full border bg-muted text-muted-foreground transition-colors group-open:bg-primary group-open:text-primary-foreground">
                 <Plus className="size-4 transition-transform group-open:rotate-45" aria-hidden="true" />
