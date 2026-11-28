@@ -163,7 +163,7 @@ export function DocumentList({
                           </div>
                         </div>
                         <div className="flex flex-wrap items-center gap-2">
-                          <ButtonLink href={document.externalUrl} variant="outline" target="_blank" rel="noreferrer">
+                          <ButtonLink href={document.externalUrl} variant="outline" target="_blank" rel="noreferrer" className="h-9 px-3 text-[13px]">
                             Open
                           </ButtonLink>
                           {canManage ? (
@@ -172,11 +172,12 @@ export function DocumentList({
                               <input type="hidden" name="documentId" value={document.id} />
                               <ConfirmSubmitButton
                                 triggerLabel="Delete"
-                                title="Delete document?"
-                                description="This permanently removes this document record from the project. The external file link will no longer appear here."
+                                title={`Delete "${document.title}"?`}
+                                description="The link disappears from this project and the client portal. The file itself stays wherever it's hosted."
                                 confirmLabel="Delete"
-                                triggerVariant="danger"
+                                triggerVariant="ghost"
                                 confirmVariant="danger"
+                                className="h-9 px-3 text-[13px] text-neutral-500 hover:bg-red-50 hover:text-red-700"
                               />
                             </ActionForm>
                           ) : null}
@@ -191,7 +192,9 @@ export function DocumentList({
             ))}
           </div>
         ) : (
-          <p className="text-sm text-muted-foreground">No documents yet.</p>
+          <p className="text-sm text-muted-foreground">
+            {canManage ? "No documents yet. Add the proposal, contract or any reference the client should keep handy." : "No documents have been shared yet."}
+          </p>
         )}
 
         {canManage ? (

@@ -16,8 +16,10 @@ export function DeliverablesList({
 }) {
   if (!deliverables.length) {
     return (
-      <div className="rounded-lg border bg-card p-6 text-sm text-muted-foreground">
-        No deliverables yet.
+      <div className="rounded-2xl border border-dashed border-neutral-200 bg-white px-4 py-6 text-center text-sm text-neutral-500">
+        {mode === "admin"
+          ? "No deliverables yet. Create the first one above. Add a review link and it goes straight to the client."
+          : "Nothing to review yet. Deliverables will appear here as the team shares them."}
       </div>
     );
   }

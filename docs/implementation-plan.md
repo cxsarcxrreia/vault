@@ -97,7 +97,21 @@ The app uses one Supabase project for many agencies. Agency-owned tables carry o
 - Server-side draft project limit enforcement based on non-archived project count.
 - Paladar is treated as Premium with `subscription_status = manual`.
 
+## UX Polish Pass (polish/ux-refresh)
+
+- Server actions split into `features/projects/actions/*` and return results instead of redirecting; forms use `ActionForm` with toasts, pending states and friendly error messages.
+- One project lifecycle (Draft, Proposal sent, Approved, Paid, Active, Complete) is derived in `features/projects/state.ts` from `status`, `pre_activation_status` and `activation_state`. No schema change; the three columns are still written by the existing actions.
+- Project pages use a header with the lifecycle stepper, next-step button and headline numbers, plus a sticky section bar. The separate Completion section was folded into the header.
+- Responsibilities are grouped by owner, read-only until clicked, with presets resolved from the template (stored presets first, then built-in suggestions by template slug).
+- Deliverable cards show one next-step action per state, a menu for the rest, and an activity history. Creation uses a single starting status instead of a separate "delivery state".
+- Health is team-only, explains itself, and treats projects without deliverables as "Not started".
+- Team home shows a "What's waiting" inbox; recent projects come from database activity instead of browser storage.
+- Clients have a detail page.
+
 ## Later
+
+- Collapse `status`, `pre_activation_status` and `activation_state` into one lifecycle column with a migration once the derived lifecycle has proven itself.
+- Optional named assignee for External/Shared responsibilities (needs a column).
 
 - Proposal token approval page.
 - Email provider integration for notification events.

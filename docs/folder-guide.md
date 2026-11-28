@@ -31,7 +31,9 @@ Domain modules for auth, clients, projects, templates, plans, deliverables, docu
 
 Feature folders own domain types, queries, server actions, validators, and local README notes when a module grows.
 
-Current project flow actions live in `features/projects/actions.ts`; read and extend those before adding new mutation locations.
+Project server actions live in `features/projects/actions/`, one module per area (`lifecycle`, `phases`, `deliverables`, `documents`, `responsibilities`, `templates`) with shared helpers in `context.ts`. Read and extend those before adding new mutation locations.
+
+Actions return an `ActionResult` (`{ ok, message }`, defined in `lib/actions/result.ts`) instead of redirecting. Forms call them through `components/shared/action-form.tsx`, which keeps the page in place, shows a toast, and keeps typed values when a save fails. Throw `ActionError` for expected, user-facing failures; anything else is logged and shown as a plain-language message.
 
 ## `lib`
 
@@ -73,3 +75,5 @@ Small developer verification scripts. `scripts/check-supabase-env.mjs` validates
 ## `docs`
 
 Persistent project context, implementation notes, folder guidance, and future handoff documentation.
+
+- `docs/history`: superseded documents kept for reference (for example the original agent bootstrap prompt).

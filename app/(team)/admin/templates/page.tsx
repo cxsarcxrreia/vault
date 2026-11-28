@@ -2,7 +2,6 @@ import { ActionForm } from "@/components/shared/action-form";
 import { CalendarDays } from "lucide-react";
 import { AppWorkspace, WorkspaceHeader } from "@/components/layout/app-workspace";
 import { ConfirmSubmitButton } from "@/components/shared/confirm-submit-button";
-import { FormMessage } from "@/components/shared/form-message";
 import { SetupRequired } from "@/components/shared/setup-required";
 import { Badge } from "@/components/ui/badge";
 import { ButtonLink } from "@/components/ui/button";
@@ -11,15 +10,7 @@ import { deleteServiceTemplate } from "@/features/projects/actions/templates";
 import { getProjectTemplates } from "@/features/projects/queries";
 import { hasStandardResponsibilityPresets, resolveResponsibilityPresets } from "@/features/projects/responsibilities";
 
-type TemplatesPageProps = {
-  searchParams?: Promise<Record<string, string | string[] | undefined>>;
-};
-
-export default async function TemplatesPage({ searchParams }: TemplatesPageProps) {
-  const params = searchParams ? await searchParams : {};
-  const created = typeof params.created === "string" ? params.created : null;
-  const deleted = typeof params.deleted === "string" ? params.deleted : null;
-  const error = typeof params.error === "string" ? params.error : null;
+export default async function TemplatesPage() {
   const result = await getProjectTemplates();
 
   return (
@@ -30,14 +21,11 @@ export default async function TemplatesPage({ searchParams }: TemplatesPageProps
         meta="Reusable macro flows, deliverable suggestions, and responsibility presets."
         actions={
           <ButtonLink href="/admin/templates/new" className="bg-black text-white hover:bg-neutral-800">
-            Create New Service Template
+            New template
           </ButtonLink>
         }
       />
       <div className="space-y-4">
-        {error ? <FormMessage type="error">{error}</FormMessage> : null}
-        {created === "service-template" ? <FormMessage type="success" autoDismissMs={5000}>Service template created.</FormMessage> : null}
-        {deleted === "service-template" ? <FormMessage type="success" autoDismissMs={5000}>Service template deleted.</FormMessage> : null}
         {result.setupRequired ? <SetupRequired message={result.error} /> : null}
         <div className="grid gap-4 lg:grid-cols-3">
           {result.data.map((template) => {
@@ -100,11 +88,12 @@ export default async function TemplatesPage({ searchParams }: TemplatesPageProps
                       <input type="hidden" name="templateId" value={template.id} />
                       <ConfirmSubmitButton
                         triggerLabel="Delete"
-                        triggerVariant="danger"
+                        triggerVariant="ghost"
                         title="Delete service template?"
                         description="This permanently deletes this custom template. Projects already created from it will stay in place."
                         confirmLabel="Delete template"
                         confirmVariant="danger"
+                        className="h-8 px-3 text-xs text-neutral-500 hover:bg-red-50 hover:text-red-700"
                       />
                     </ActionForm>
                   ) : null}
