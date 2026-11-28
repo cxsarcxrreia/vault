@@ -1,4 +1,5 @@
-import { activateProject, confirmPayment, syncClientPortalAccess, updateDealStatus } from "@/features/projects/actions";
+import { ActionForm } from "@/components/shared/action-form";
+import { activateProject, confirmPayment, syncClientPortalAccess, updateDealStatus } from "@/features/projects/actions/lifecycle";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
@@ -36,7 +37,7 @@ export function ProjectActivationPanel({ project }: { project: Project }) {
         </div>
       </CardHeader>
       <CardContent className="grid items-stretch gap-4 lg:grid-cols-4">
-        <form action={updateDealStatus} className="flex h-full flex-col gap-3">
+        <ActionForm action={updateDealStatus} className="flex h-full flex-col gap-3">
           <input type="hidden" name="projectId" value={project.id} />
           <label className="space-y-2">
             <span className="text-sm font-medium">Proposal status</span>
@@ -52,22 +53,22 @@ export function ProjectActivationPanel({ project }: { project: Project }) {
             </select>
           </label>
           <Button type="submit" variant="outline" disabled={proposalLocked} className="mt-auto w-fit">Update proposal</Button>
-        </form>
-        <form action={confirmPayment} className="flex h-full flex-col gap-3">
+        </ActionForm>
+        <ActionForm action={confirmPayment} className="flex h-full flex-col gap-3">
           <input type="hidden" name="projectId" value={project.id} />
           <p className="text-sm text-muted-foreground">Use this after the proposal is approved and payment or deposit is confirmed outside the app.</p>
           <Button type="submit" variant="outline" disabled={!proposalApproved || paymentConfirmed || isActive || isSuspended} className="mt-auto w-fit">Confirm payment</Button>
-        </form>
-        <form action={activateProject} className="flex h-full flex-col gap-3">
+        </ActionForm>
+        <ActionForm action={activateProject} className="flex h-full flex-col gap-3">
           <input type="hidden" name="projectId" value={project.id} />
           <p className="text-sm text-muted-foreground">Activation makes the project visible in the client portal.</p>
           <Button type="submit" disabled={!canActivate || isActive || isSuspended} className="mt-auto w-fit">Activate portal</Button>
-        </form>
-        <form action={syncClientPortalAccess} className="flex h-full flex-col gap-3">
+        </ActionForm>
+        <ActionForm action={syncClientPortalAccess} className="flex h-full flex-col gap-3">
           <input type="hidden" name="projectId" value={project.id} />
           <p className="text-sm text-muted-foreground">Creates or repairs the primary client contact portal membership.</p>
           <Button type="submit" variant="outline" disabled={!isActive || isSuspended} className="mt-auto w-fit">Sync client access</Button>
-        </form>
+        </ActionForm>
       </CardContent>
     </Card>
   );

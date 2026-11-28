@@ -1,4 +1,5 @@
-import { archiveProject, pauseProject, restoreProject, resumeProject } from "@/features/projects/actions";
+import { ActionForm } from "@/components/shared/action-form";
+import { archiveProject, pauseProject, restoreProject, resumeProject } from "@/features/projects/actions/lifecycle";
 import { formatArchiveReason, getMainProjectState } from "@/features/projects/state";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -25,7 +26,7 @@ export function ProjectStatePanel({ project }: { project: Project }) {
         </div>
       </summary>
       <CardContent className="grid gap-4 border-t lg:grid-cols-3">
-        <form action={isPaused ? resumeProject : pauseProject} className="space-y-3">
+        <ActionForm action={isPaused ? resumeProject : pauseProject} className="space-y-3">
           <input type="hidden" name="projectId" value={project.id} />
           <p className="text-sm text-muted-foreground">
             Paused projects stay visible, but workflow actions are treated as suspended until resumed.
@@ -33,15 +34,15 @@ export function ProjectStatePanel({ project }: { project: Project }) {
           <Button type="submit" variant="outline" disabled={!isActive && !isPaused}>
             {isPaused ? "Resume project" : "Pause project"}
           </Button>
-        </form>
+        </ActionForm>
         {isArchived ? (
-          <form action={restoreProject} className="space-y-3">
+          <ActionForm action={restoreProject} className="space-y-3">
             <input type="hidden" name="projectId" value={project.id} />
             <p className="text-sm text-muted-foreground">Restore the project to operational use.</p>
             <Button type="submit" variant="outline">Restore project</Button>
-          </form>
+          </ActionForm>
         ) : (
-          <form action={archiveProject} className="space-y-3">
+          <ActionForm action={archiveProject} className="space-y-3">
             <input type="hidden" name="projectId" value={project.id} />
             <label className="space-y-2">
               <span className="text-sm font-medium">Archive reason</span>
@@ -53,7 +54,7 @@ export function ProjectStatePanel({ project }: { project: Project }) {
               </select>
             </label>
             <Button type="submit" className="bg-sky-600 text-white hover:bg-sky-700">Archive project</Button>
-          </form>
+          </ActionForm>
         )}
         <div className="rounded-md border bg-muted/40 p-3 text-sm text-muted-foreground">
           Archived projects block new workflow actions. Completed archives can remain readable for clients; cancelled, duplicate, and expired archives are internal history.

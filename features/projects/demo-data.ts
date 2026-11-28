@@ -1,4 +1,5 @@
 import type { Client, Project, ProjectTemplate } from "@/types/domain";
+import { resolveResponsibilityPresets } from "./responsibilities";
 
 export const projectTemplates: ProjectTemplate[] = [
   {
@@ -15,7 +16,8 @@ export const projectTemplates: ProjectTemplate[] = [
       { name: "Project Complete", phaseKey: "project_complete", allowsDocuments: false, isStandard: true }
     ],
     defaultPhases: ["Onboarding", "Proposal and Scope", "Creative Direction", "Production", "Deliverables", "Project Complete"],
-    deliverableTypeSuggestions: ["Reels", "Photos", "Promo video", "Aftermovie", "Supporting assets"]
+    deliverableTypeSuggestions: ["Reels", "Photos", "Promo video", "Aftermovie", "Supporting assets"],
+    responsibilityPresets: []
   },
   {
     id: "template-monthly-retainer",
@@ -31,7 +33,8 @@ export const projectTemplates: ProjectTemplate[] = [
       { name: "Project Complete", phaseKey: "project_complete", allowsDocuments: false, isStandard: true }
     ],
     defaultPhases: ["Onboarding", "Proposal and Scope", "Creative Direction", "Production", "Deliverables", "Project Complete"],
-    deliverableTypeSuggestions: ["Monthly reels", "Monthly photos", "Captions", "Story sets", "Graphic assets"]
+    deliverableTypeSuggestions: ["Monthly reels", "Monthly photos", "Captions", "Story sets", "Graphic assets"],
+    responsibilityPresets: []
   },
   {
     id: "template-branding-design",
@@ -47,7 +50,8 @@ export const projectTemplates: ProjectTemplate[] = [
       { name: "Project Complete", phaseKey: "project_complete", allowsDocuments: false, isStandard: true }
     ],
     defaultPhases: ["Onboarding", "Proposal and Scope", "Creative Direction", "Production", "Deliverables", "Project Complete"],
-    deliverableTypeSuggestions: ["Logo pack", "Brand book", "Templates", "Color palette", "Typography set"]
+    deliverableTypeSuggestions: ["Logo pack", "Brand book", "Templates", "Color palette", "Typography set"],
+    responsibilityPresets: []
   }
 ];
 
@@ -71,6 +75,8 @@ export const projects: Project[] = [
     activationState: "activated",
     currentPhase: "Production",
     templateName: "One time Content Production",
+    templateSlug: "one-time-content-production",
+    responsibilityPresets: resolveResponsibilityPresets({ slug: "one-time-content-production" }),
     startsOn: "2026-04-20",
     endsOn: "2026-05-15",
     supportsCalendar: false,
@@ -104,6 +110,38 @@ export const projects: Project[] = [
         revisionLimit: 1,
         revisionsRemaining: 1,
         externalUrl: null
+      },
+      {
+        id: "deliverable-3",
+        title: "Hero Launch Video",
+        type: "Promo video",
+        status: "revision_requested",
+        expectedDeliveryDate: "2026-05-10",
+        expectedDeliveryDateChangedForRevision: true,
+        revisionLimit: 2,
+        revisionsRemaining: 1,
+        externalUrl: "https://drive.google.com",
+        internalNotes: "Color grade v2 lives in the /final folder.",
+        comments: [
+          {
+            id: "comment-1",
+            body: "Can we shorten the intro to under 5 seconds and use the second music option?",
+            authorName: "Northline Studio",
+            type: "revision_request",
+            createdAt: "2026-05-02T10:00:00Z"
+          }
+        ]
+      },
+      {
+        id: "deliverable-4",
+        title: "Brand Story Carousel",
+        type: "Supporting assets",
+        status: "approved",
+        expectedDeliveryDate: "2026-04-30",
+        expectedDeliveryDateChangedForRevision: false,
+        revisionLimit: 2,
+        revisionsRemaining: 2,
+        externalUrl: "https://drive.google.com"
       }
     ],
     documents: [

@@ -1,8 +1,9 @@
 "use client";
 
+import { ActionForm } from "@/components/shared/action-form";
 import { Fragment, useMemo, useState, type DragEvent } from "react";
 import { ArrowRight, FileText, GripVertical, Plus, Trash2 } from "lucide-react";
-import { createServiceTemplate } from "@/features/projects/actions";
+import { createServiceTemplate } from "@/features/projects/actions/templates";
 import { MACRO_PHASES } from "@/features/projects/constants";
 import { phaseKeyFromName } from "@/features/projects/template-phases";
 import type { TemplatePhaseDefinition } from "@/types/domain";
@@ -222,7 +223,7 @@ export function ServiceTemplateBuilderForm({ source = "templates" }: ServiceTemp
   const cancelHref = source === "project-draft" ? "/admin/projects?resumeDraft=1" : "/admin/templates";
 
   return (
-    <form action={createServiceTemplate} className="space-y-6">
+    <ActionForm action={createServiceTemplate} className="space-y-6">
       <input type="hidden" name="source" value={source} />
       {orderedTimelinePhases.map((phase) => (
         <input key={phase.phaseKey} type="hidden" name="phaseDefinition" value={JSON.stringify(phase)} />
@@ -529,6 +530,6 @@ export function ServiceTemplateBuilderForm({ source = "templates" }: ServiceTemp
           </div>
         </CardContent>
       </Card>
-    </form>
+    </ActionForm>
   );
 }

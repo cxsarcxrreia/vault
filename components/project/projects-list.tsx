@@ -1,8 +1,9 @@
 "use client";
 
+import { ActionForm } from "@/components/shared/action-form";
 import Link from "next/link";
 import { useMemo, useState } from "react";
-import { deleteDraftProject } from "@/features/projects/actions";
+import { deleteDraftProject } from "@/features/projects/actions/lifecycle";
 import { getProjectHealth } from "@/features/projects/health";
 import { formatArchiveReason, getMainProjectState, getProjectStateTone } from "@/features/projects/state";
 import { Badge } from "@/components/ui/badge";
@@ -195,10 +196,10 @@ function ProjectRow({ project, mode }: { project: Project; mode: "admin" | "clie
         </div>
         <div className="flex w-full shrink-0 flex-wrap items-center gap-2 sm:w-auto sm:justify-end">
           {canDelete ? (
-            <form action={deleteDraftProject}>
+            <ActionForm action={deleteDraftProject}>
               <input type="hidden" name="projectId" value={project.id} />
               <Button type="submit" variant="danger">Delete</Button>
-            </form>
+            </ActionForm>
           ) : null}
           <Badge tone={getProjectStateTone(project.status)}>{getMainProjectState(project)}</Badge>
           {archiveReason ? <Badge>{archiveReason}</Badge> : null}

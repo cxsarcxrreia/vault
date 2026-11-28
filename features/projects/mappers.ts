@@ -1,9 +1,11 @@
 import type { Database } from "@/types/database.types";
 import type { Deliverable, Project, ProjectDocument, ProjectPhase, ResponsibilityItem } from "@/types/domain";
 import { DEFAULT_DOCUMENT_PHASE_KEY, normalizeDocumentPhaseKey } from "@/features/documents/phases";
+import { parseResponsibilityPresets, resolveResponsibilityPresets } from "./responsibilities";
 
 type ClientRow = Pick<Database["public"]["Tables"]["clients"]["Row"], "name" | "primary_contact_email">;
-type TemplateRow = Pick<Database["public"]["Tables"]["project_templates"]["Row"], "name" | "supports_calendar">;
+type TemplateRow = Pick<Database["public"]["Tables"]["project_templates"]["Row"], "name" | "supports_calendar"> &
+  Partial<Pick<Database["public"]["Tables"]["project_templates"]["Row"], "slug" | "responsibility_presets">>;
 type ProjectRow = Database["public"]["Tables"]["projects"]["Row"] & {
   clients?: ClientRow | ClientRow[] | null;
   project_templates?: TemplateRow | TemplateRow[] | null;
@@ -102,6 +104,13 @@ export function mapProject(
     activationState: row.activation_state,
     currentPhase,
     templateName: template?.name ?? row.service_type ?? "Custom project",
+    templateSlug: template?.slug ?? null,
+    responsibilityPresets: resolveResponsibilityPresets({
+      slug: template?.slug,
+      presets: parseResponsibilityPresets(template?.responsibility_presets)
+    }),
+    createdAt: row.created_at,
+    updatedAt: row.updated_at,
     startsOn: row.starts_on,
     endsOn: row.ends_on,
     supportsCalendar: template?.supports_calendar ?? false,

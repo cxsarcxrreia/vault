@@ -15,7 +15,6 @@ import { FormMessage } from "@/components/shared/form-message";
 import { SetupRequired } from "@/components/shared/setup-required";
 import { getDocumentPhaseOrderForProjectPhases, normalizeDocumentPhaseKey } from "@/features/documents/phases";
 import { getProjectDetail } from "@/features/projects/queries";
-import { getResponsibilityPresetsForTemplate } from "@/features/projects/responsibilities";
 import { getMainProjectState } from "@/features/projects/state";
 
 type ProjectPageProps = {
@@ -170,7 +169,7 @@ export default async function AdminProjectPage({ params, searchParams }: Project
           <ResponsibilityList
             items={project.responsibilities}
             projectId={project.id}
-            presets={getResponsibilityPresetsForTemplate(project.templateName)}
+            presets={project.responsibilityPresets}
             mode={project.status === "archived" ? "readonly" : "admin"}
           />
         </ContentSection>

@@ -1,3 +1,4 @@
+import { ActionForm } from "@/components/shared/action-form";
 import { CalendarDays } from "lucide-react";
 import { AppWorkspace, WorkspaceHeader } from "@/components/layout/app-workspace";
 import { ConfirmSubmitButton } from "@/components/shared/confirm-submit-button";
@@ -6,9 +7,9 @@ import { SetupRequired } from "@/components/shared/setup-required";
 import { Badge } from "@/components/ui/badge";
 import { ButtonLink } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
-import { deleteServiceTemplate } from "@/features/projects/actions";
+import { deleteServiceTemplate } from "@/features/projects/actions/templates";
 import { getProjectTemplates } from "@/features/projects/queries";
-import { getResponsibilityPresetsForTemplate } from "@/features/projects/responsibilities";
+import { hasStandardResponsibilityPresets, resolveResponsibilityPresets } from "@/features/projects/responsibilities";
 
 type TemplatesPageProps = {
   searchParams?: Promise<Record<string, string | string[] | undefined>>;
@@ -40,14 +41,10 @@ export default async function TemplatesPage({ searchParams }: TemplatesPageProps
         {result.setupRequired ? <SetupRequired message={result.error} /> : null}
         <div className="grid gap-4 lg:grid-cols-3">
           {result.data.map((template) => {
-            const normalizedTemplateName = template.name.toLowerCase();
-            const hasBuiltInResponsibilityPresets =
-              normalizedTemplateName.includes("content production") ||
-              normalizedTemplateName.includes("monthly") ||
-              normalizedTemplateName.includes("retainer") ||
-              normalizedTemplateName.includes("branding") ||
-              normalizedTemplateName.includes("graphic design");
-            const responsibilityPresets = hasBuiltInResponsibilityPresets ? getResponsibilityPresetsForTemplate(template.name) : [];
+            const responsibilityPresets =
+              template.responsibilityPresets.length || hasStandardResponsibilityPresets(template.slug)
+                ? resolveResponsibilityPresets({ slug: template.slug, presets: template.responsibilityPresets })
+                : [];
 
             return (
               <Card key={template.id} className="rounded-2xl border-neutral-200 shadow-none">
@@ -91,7 +88,7 @@ export default async function TemplatesPage({ searchParams }: TemplatesPageProps
                     {responsibilityPresets.length ? (
                       <div className="flex flex-wrap gap-2">
                         {responsibilityPresets.map((item) => (
-                          <Badge key={item}>{item}</Badge>
+                          <Badge key={item.title}>{item.title}</Badge>
                         ))}
                       </div>
                     ) : (
@@ -99,7 +96,7 @@ export default async function TemplatesPage({ searchParams }: TemplatesPageProps
                     )}
                   </div>
                   {template.isCustom ? (
-                    <form action={deleteServiceTemplate} className="border-t pt-4">
+                    <ActionForm action={deleteServiceTemplate} className="border-t pt-4">
                       <input type="hidden" name="templateId" value={template.id} />
                       <ConfirmSubmitButton
                         triggerLabel="Delete"
@@ -109,7 +106,7 @@ export default async function TemplatesPage({ searchParams }: TemplatesPageProps
                         confirmLabel="Delete template"
                         confirmVariant="danger"
                       />
-                    </form>
+                    </ActionForm>
                   ) : null}
                 </CardContent>
               </Card>

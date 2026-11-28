@@ -2,12 +2,13 @@
 
 import { useEffect, useRef, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { Plus } from "lucide-react";
-import { createDraftProject } from "@/features/projects/actions";
+import { Plus, X } from "lucide-react";
+import { ActionForm, SubmitButton } from "@/components/shared/action-form";
+import { createDraftProject } from "@/features/projects/actions/lifecycle";
 import { PROJECT_LIMIT_COUNT_DESCRIPTION, type PlanUsageSummary } from "@/features/plans/constants";
-import { RESPONSIBILITY_OWNERS, RESPONSIBILITY_STARTER_ROWS } from "@/features/projects/responsibilities";
+import { RESPONSIBILITY_OWNERS, getStarterResponsibilityRows } from "@/features/projects/responsibilities";
 import type { ProjectTemplate } from "@/types/domain";
-import { Button, ButtonLink } from "@/components/ui/button";
+import { ButtonLink } from "@/components/ui/button";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 
 const CUSTOM_TEMPLATE_VALUE = "__custom__";
@@ -32,8 +33,8 @@ type StoredDraftProjectState = {
   responsibilities: DraftResponsibilityRow[];
 };
 
-function getDefaultResponsibilityRows(): DraftResponsibilityRow[] {
-  return RESPONSIBILITY_STARTER_ROWS.map((row) => ({
+function getDefaultResponsibilityRows(template?: ProjectTemplate): DraftResponsibilityRow[] {
+  return getStarterResponsibilityRows(template ? { slug: template.slug, presets: template.responsibilityPresets } : undefined).map((row) => ({
     title: row.title,
     owner: row.owner,
     notes: row.notes ?? ""
@@ -63,7 +64,9 @@ export function DraftProjectForm({
   const [endsOn, setEndsOn] = useState("");
   const [summary, setSummary] = useState("");
   const [includeResponsibilities, setIncludeResponsibilities] = useState(false);
-  const [responsibilityRows, setResponsibilityRows] = useState<DraftResponsibilityRow[]>(getDefaultResponsibilityRows);
+  const [responsibilityRows, setResponsibilityRows] = useState<DraftResponsibilityRow[]>(() => getDefaultResponsibilityRows());
+  // Once the starter rows are edited by hand, changing the template no longer replaces them.
+  const [rowsCustomized, setRowsCustomized] = useState(false);
 
   useEffect(() => {
     if (typeof window === "undefined") {
@@ -147,9 +150,28 @@ export function DraftProjectForm({
   };
 
   const handleResponsibilityChange = (index: number, field: keyof DraftResponsibilityRow, value: string) => {
+    setRowsCustomized(true);
     setResponsibilityRows((current) =>
       current.map((row, rowIndex) => (rowIndex === index ? { ...row, [field]: value } : row))
     );
+  };
+
+  const handleTemplateChange = (nextTemplateId: string) => {
+    setTemplateId(nextTemplateId);
+
+    if (!rowsCustomized) {
+      setResponsibilityRows(getDefaultResponsibilityRows(templates.find((template) => template.id === nextTemplateId)));
+    }
+  };
+
+  const removeResponsibilityRow = (index: number) => {
+    setRowsCustomized(true);
+    setResponsibilityRows((current) => current.filter((_, rowIndex) => rowIndex !== index));
+  };
+
+  const addResponsibilityRow = () => {
+    setRowsCustomized(true);
+    setResponsibilityRows((current) => [...current, { title: "", owner: "agency", notes: "" }]);
   };
 
   if (planUsage?.isLimitReached) {
@@ -195,18 +217,18 @@ export function DraftProjectForm({
           ) : null}
         </CardHeader>
         <CardContent>
-          <form
+          <ActionForm
             action={createDraftProject}
             className="grid gap-4 md:grid-cols-2"
-            onSubmit={(event) => {
+            onBeforeSubmit={() => {
               if (templateId !== CUSTOM_TEMPLATE_VALUE) {
                 clearPersistedDraftState();
-                return;
+                return true;
               }
 
-              event.preventDefault();
               persistDraftState();
               router.push("/admin/templates/new?source=project-draft");
+              return false;
             }}
           >
             <label className="space-y-2">
@@ -245,7 +267,7 @@ export function DraftProjectForm({
               <select
                 name="templateId"
                 value={templateId}
-                onChange={(event) => setTemplateId(event.target.value)}
+                onChange={(event) => handleTemplateChange(event.target.value)}
                 className="h-10 w-full rounded-md border bg-background px-3 text-sm"
               >
                 <option value="">Undecided / no template</option>
@@ -329,7 +351,7 @@ export function DraftProjectForm({
                   {responsibilityRows.map((row, index) => (
                     <div
                       key={`${row.title}-${index}`}
-                      className="grid gap-3 rounded-md border p-3 md:grid-cols-[1.4fr_0.8fr_1.6fr]"
+                      className="grid gap-3 rounded-md border p-3 md:grid-cols-[1.4fr_0.8fr_1.6fr_auto] md:items-end"
                     >
                       <label className="space-y-2">
                         <span className="text-xs font-medium text-muted-foreground">Responsibility</span>
@@ -364,15 +386,33 @@ export function DraftProjectForm({
                           className="h-10 w-full rounded-md border bg-background px-3 text-sm"
                         />
                       </label>
+                      <button
+                        type="button"
+                        onClick={() => removeResponsibilityRow(index)}
+                        aria-label={`Remove ${row.title || "row"}`}
+                        className="flex size-10 items-center justify-center rounded-md text-neutral-400 transition-colors hover:bg-neutral-100 hover:text-neutral-700"
+                      >
+                        <X className="size-4" aria-hidden="true" />
+                      </button>
                     </div>
                   ))}
+                  <button
+                    type="button"
+                    onClick={addResponsibilityRow}
+                    className="flex items-center gap-1.5 rounded-md px-2 py-1.5 text-xs font-medium text-neutral-500 transition-colors hover:bg-neutral-100 hover:text-neutral-900"
+                  >
+                    <Plus className="size-3.5" aria-hidden="true" />
+                    Add row
+                  </button>
                 </div>
               </details>
             </div>
             <div className="md:col-span-2">
-              <Button type="submit">{templateId === CUSTOM_TEMPLATE_VALUE ? "Build custom template" : "Create draft"}</Button>
+              <SubmitButton pendingLabel="Creating draft…">
+                {templateId === CUSTOM_TEMPLATE_VALUE ? "Build custom template" : "Create draft"}
+              </SubmitButton>
             </div>
-          </form>
+          </ActionForm>
         </CardContent>
       </Card>
     </details>

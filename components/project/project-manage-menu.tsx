@@ -1,5 +1,6 @@
+import { ActionForm } from "@/components/shared/action-form";
 import { SlidersHorizontal } from "lucide-react";
-import { archiveProject, pauseProject, restoreProject, resumeProject } from "@/features/projects/actions";
+import { archiveProject, pauseProject, restoreProject, resumeProject } from "@/features/projects/actions/lifecycle";
 import { Button } from "@/components/ui/button";
 import type { Project } from "@/types/domain";
 
@@ -20,18 +21,18 @@ export function ProjectManageMenu({ project }: { project: Project }) {
       <div className="absolute right-0 top-full z-20 mt-2 w-[18rem] rounded-lg border bg-card p-4 shadow-lg">
         <div className="space-y-4">
           {canComplete ? (
-            <form action={archiveProject} className="space-y-2">
+            <ActionForm action={archiveProject} className="space-y-2">
               <input type="hidden" name="projectId" value={project.id} />
               <input type="hidden" name="archiveReason" value="completed" />
               <p className="text-sm text-muted-foreground">Complete the project and archive it as finished.</p>
               <Button type="submit" variant="outline" className="w-full justify-center">
                 Complete project
               </Button>
-            </form>
+            </ActionForm>
           ) : null}
 
           {!isArchived ? (
-            <form action={isPaused ? resumeProject : pauseProject} className="space-y-2">
+            <ActionForm action={isPaused ? resumeProject : pauseProject} className="space-y-2">
               <input type="hidden" name="projectId" value={project.id} />
               <p className="text-sm text-muted-foreground">
                 {isPaused
@@ -41,21 +42,21 @@ export function ProjectManageMenu({ project }: { project: Project }) {
               <Button type="submit" variant="outline" className="w-full justify-center">
                 {isPaused ? "Resume project" : "Pause project"}
               </Button>
-            </form>
+            </ActionForm>
           ) : null}
 
           {isArchived ? (
-            <form action={restoreProject} className="space-y-2 border-t pt-4">
+            <ActionForm action={restoreProject} className="space-y-2 border-t pt-4">
               <input type="hidden" name="projectId" value={project.id} />
               <p className="text-sm text-muted-foreground">Restore this archived project to operational use.</p>
               <Button type="submit" variant="outline" className="w-full justify-center">
                 Restore project
               </Button>
-            </form>
+            </ActionForm>
           ) : null}
 
           {canArchive ? (
-            <form action={archiveProject} className="space-y-2 border-t pt-4">
+            <ActionForm action={archiveProject} className="space-y-2 border-t pt-4">
               <input type="hidden" name="projectId" value={project.id} />
               <label className="space-y-2">
                 <span className="text-sm font-medium">Archive reason</span>
@@ -69,7 +70,7 @@ export function ProjectManageMenu({ project }: { project: Project }) {
               <Button type="submit" variant="outline" className="w-full justify-center">
                 Archive project
               </Button>
-            </form>
+            </ActionForm>
           ) : null}
         </div>
       </div>

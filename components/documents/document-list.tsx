@@ -1,6 +1,7 @@
+import { ActionForm } from "@/components/shared/action-form";
 import Link from "next/link";
 import { FileText, FolderOpen, Plus } from "lucide-react";
-import { createProjectDocument, deleteProjectDocument } from "@/features/projects/actions";
+import { createProjectDocument, deleteProjectDocument } from "@/features/projects/actions/documents";
 import {
   DEFAULT_DOCUMENT_PHASE_KEY,
   getDocumentPhaseDescription,
@@ -166,7 +167,7 @@ export function DocumentList({
                             Open
                           </ButtonLink>
                           {canManage ? (
-                            <form action={deleteProjectDocument}>
+                            <ActionForm action={deleteProjectDocument}>
                               <input type="hidden" name="projectId" value={projectId} />
                               <input type="hidden" name="documentId" value={document.id} />
                               <ConfirmSubmitButton
@@ -177,7 +178,7 @@ export function DocumentList({
                                 triggerVariant="danger"
                                 confirmVariant="danger"
                               />
-                            </form>
+                            </ActionForm>
                           ) : null}
                         </div>
                       </li>
@@ -201,7 +202,7 @@ export function DocumentList({
               </span>
               <span className="font-semibold">Add document</span>
             </summary>
-            <form action={createProjectDocument} className="grid gap-3 border-t p-4 md:grid-cols-[1fr_0.8fr_0.8fr_1.2fr_auto] md:items-end">
+            <ActionForm action={createProjectDocument} className="grid gap-3 border-t p-4 md:grid-cols-[1fr_0.8fr_0.8fr_1.2fr_auto] md:items-end">
               <input type="hidden" name="projectId" value={projectId} />
               <label className="space-y-2">
                 <span className="text-sm font-medium">Document title</span>
@@ -251,7 +252,7 @@ export function DocumentList({
                   Add document
                 </Button>
               </div>
-            </form>
+            </ActionForm>
           </details>
         ) : null}
       </CardContent>

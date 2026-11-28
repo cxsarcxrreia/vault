@@ -5,6 +5,7 @@ import type { Client, Project, ProjectTemplate } from "@/types/domain";
 import { emptyWithError, type DataState } from "./errors";
 import { clients as demoClients, getProjectById, projectTemplates as demoTemplates, projects as demoProjects } from "./demo-data";
 import { mapDeliverable, mapDocument, mapPhase, mapProject, mapResponsibility } from "./mappers";
+import { parseResponsibilityPresets } from "./responsibilities";
 import { phaseNamesFromTemplateDefault, templatePhaseDefinitionsFromDefault } from "./template-phases";
 
 type Profile = Database["public"]["Tables"]["profiles"]["Row"];
@@ -139,7 +140,7 @@ export async function getProjectTemplates(): Promise<DataState<ProjectTemplate[]
 
   const { data, error } = await supabase
     .from("project_templates")
-    .select("id,name,slug,organization_id,supports_calendar,default_phases,deliverable_type_suggestions")
+    .select("id,name,slug,organization_id,supports_calendar,default_phases,deliverable_type_suggestions,responsibility_presets")
     .order("name");
 
   if (error) {
@@ -163,7 +164,8 @@ export async function getProjectTemplates(): Promise<DataState<ProjectTemplate[]
       isCustom: Boolean(template.organization_id),
       phaseDefinitions: templatePhaseDefinitionsFromDefault(template.default_phases),
       defaultPhases: phaseNamesFromTemplateDefault(template.default_phases),
-      deliverableTypeSuggestions: template.deliverable_type_suggestions
+      deliverableTypeSuggestions: template.deliverable_type_suggestions,
+      responsibilityPresets: parseResponsibilityPresets(template.responsibility_presets)
     })),
     error: null
   };
@@ -216,7 +218,7 @@ export async function getAdminProjects(): Promise<DataState<Project[]>> {
 
   const { data, error } = await supabase
     .from("projects")
-    .select("*, clients(name, primary_contact_email), project_templates(name, supports_calendar), deliverables(*)")
+    .select("*, clients(name, primary_contact_email), project_templates(name, slug, supports_calendar, responsibility_presets), deliverables(*)")
     .order("created_at", { ascending: false });
 
   if (error) {
@@ -290,7 +292,7 @@ export async function getPortalProjects(): Promise<DataState<Project[]>> {
 
   const { data, error } = await supabase
     .from("projects")
-    .select("*, clients(name, primary_contact_email), project_templates(name, supports_calendar), deliverables(*)")
+    .select("*, clients(name, primary_contact_email), project_templates(name, slug, supports_calendar, responsibility_presets), deliverables(*)")
     .eq("activation_state", "activated")
     .order("created_at", { ascending: false });
 
@@ -316,6 +318,13 @@ export async function getPortalProjects(): Promise<DataState<Project[]>> {
 }
 
 export async function getProjectDetail(id: string): Promise<DataState<Project | null>> {
+  const supabase = await getClient();
+
+  // Demo mode uses readable sample ids, so resolve them before the uuid check.
+  if (!supabase) {
+    return { data: getProjectById(id), error: "Supabase environment is not configured." };
+  }
+
   if (!uuidPattern.test(id)) {
     return {
       data: null,
@@ -323,15 +332,9 @@ export async function getProjectDetail(id: string): Promise<DataState<Project | 
     };
   }
 
-  const supabase = await getClient();
-
-  if (!supabase) {
-    return { data: getProjectById(id), error: "Supabase environment is not configured." };
-  }
-
   const { data: project, error: projectError } = await supabase
     .from("projects")
-    .select("*, clients(name, primary_contact_email), project_templates(name, supports_calendar)")
+    .select("*, clients(name, primary_contact_email), project_templates(name, slug, supports_calendar, responsibility_presets)")
     .eq("id", id)
     .maybeSingle();
 

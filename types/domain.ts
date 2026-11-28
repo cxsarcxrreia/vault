@@ -63,6 +63,11 @@ export type ProjectDocument = {
   visibleToClient: boolean;
 };
 
+export type ResponsibilityPreset = {
+  title: string;
+  owner: ResponsibilityOwner;
+};
+
 export type ResponsibilityItem = {
   id: string;
   title: string;
@@ -87,6 +92,7 @@ export type ProjectTemplate = {
   phaseDefinitions: TemplatePhaseDefinition[];
   defaultPhases: string[];
   deliverableTypeSuggestions: string[];
+  responsibilityPresets: ResponsibilityPreset[];
 };
 
 export type Project = {
@@ -102,6 +108,11 @@ export type Project = {
   activationState: ActivationState;
   currentPhase: string;
   templateName: string;
+  templateSlug?: string | null;
+  /** Responsibility suggestions for this project's template (already resolved). */
+  responsibilityPresets: ResponsibilityPreset[];
+  createdAt?: string;
+  updatedAt?: string;
   startsOn: string | null;
   endsOn: string | null;
   phases: ProjectPhase[];

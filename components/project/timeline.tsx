@@ -1,10 +1,11 @@
+import { ActionForm } from "@/components/shared/action-form";
 import Link from "next/link";
 import { Check, ChevronDown, Circle, CircleDot, Pause } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
 import { StatusDot } from "@/components/shared/status-dot";
 import { getDocumentPhaseKeyForTimelinePhase } from "@/features/documents/phases";
-import { updateProjectPhaseStatus } from "@/features/projects/actions";
+import { updateProjectPhaseStatus } from "@/features/projects/actions/phases";
 import { cn } from "@/lib/utils/cn";
 import type { DocumentPhaseKey, PhaseStatus, Project, ProjectPhase } from "@/types/domain";
 
@@ -144,7 +145,7 @@ function TimelineStatusBadge({
           <ChevronDown className="size-3 text-muted-foreground transition-transform group-open:rotate-180" aria-hidden="true" />
         </span>
       </summary>
-      <form action={updateProjectPhaseStatus} className="absolute right-0 top-full z-30 mt-2 w-40 rounded-md border bg-background p-1 text-left shadow-lg md:left-1/2 md:right-auto md:-translate-x-1/2">
+      <ActionForm action={updateProjectPhaseStatus} className="absolute right-0 top-full z-30 mt-2 w-40 rounded-md border bg-background p-1 text-left shadow-lg md:left-1/2 md:right-auto md:-translate-x-1/2">
         <input type="hidden" name="projectId" value={projectId} />
         <input type="hidden" name="phaseId" value={phase.id} />
         {otherStatuses.map((option) => (
@@ -164,7 +165,7 @@ function TimelineStatusBadge({
             />
           </button>
         ))}
-      </form>
+      </ActionForm>
     </details>
   );
 }
